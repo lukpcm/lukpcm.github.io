@@ -521,6 +521,11 @@ html[data-theme="dark"] .sync-pill.error {
   cursor: pointer;
 }
 
+.focus-noise-option {
+  margin-top: 10px;
+  color: var(--text-sub);
+}
+
 .mode-badge {
   display: inline-block;
   padding: 3px 10px;

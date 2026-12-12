@@ -7,6 +7,8 @@
   const store = global.GitHubStore;
   const WAKE_PREF_KEY = "tt_wake_lock_pref_v1";
   const THEME_PREF_KEY = "tt_theme_pref_v1";
+  const FOCUS_NOISE_PREF_KEY = "tt_focus_noise_pref_v1";
+  const AudioContext = global.AudioContext || global.webkitAudioContext;
   const DIAL_CX = 110;
   const DIAL_CY = 110;
   const DIAL_R = 86;
@@ -37,6 +39,10 @@
     lastSummaryRefreshMs: Date.now(),
     lastDayStr: S.formatLocalDate(new Date()),
     audioCtx: null,
+    focusNoiseEnabled: localStorage.getItem(FOCUS_NOISE_PREF_KEY) === "1",
+    focusNoiseBuffer: null,
+    focusNoise: null,
+    finishingTimer: false,
     wakeLockSupported: Boolean(
       global.navigator && global.navigator.wakeLock && typeof global.navigator.wakeLock.request === "function"
     ),
@@ -50,14 +56,72 @@
 
   function unlockAudio() {
     try {
-      const Ctx = global.AudioContext || global.webkitAudioContext;
-      if (!Ctx) return;
-      if (!state.audioCtx) state.audioCtx = new Ctx();
-      if (state.audioCtx.state === "suspended") {
+      if (!AudioContext) return;
+      if (!state.audioCtx) {
+        state.audioCtx = new AudioContext();
+        state.audioCtx.addEventListener("statechange", syncFocusNoise);
+      }
+      if (state.audioCtx.state === "suspended" || state.audioCtx.state === "interrupted") {
         state.audioCtx.resume().catch(() => {});
       }
     } catch (_err) {
       // Ignore audio restrictions
+    }
+  }
+
+  function shouldPlayFocusNoise() {
+    const timer = state.timer;
+    return state.focusNoiseEnabled && store.isConfigured() && !state.finishingTimer &&
+      timer.active && !timer.paused && Boolean(cfg.CATEGORY_MAP[timer.category]?.is_focus) &&
+      (timer.mode !== "pomodoro" || (timer.phase === "focus" && currentElapsedSec() < timer.targetSec));
+  }
+
+  function syncFocusNoise() {
+    const ctx = state.audioCtx;
+    if (!ctx) return;
+
+    try {
+      if (!shouldPlayFocusNoise()) {
+        if (!state.focusNoise) return;
+        const { source, volume } = state.focusNoise;
+        state.focusNoise = null;
+        const now = ctx.currentTime;
+        volume.gain.cancelScheduledValues(now);
+        volume.gain.setTargetAtTime(0, now, 0.012);
+        source.stop(now + 0.06);
+        return;
+      }
+
+      if (state.focusNoise || ctx.state !== "running") return;
+      if (!state.focusNoiseBuffer) {
+        const buffer = ctx.createBuffer(1, ctx.sampleRate * 4, ctx.sampleRate);
+        const samples = buffer.getChannelData(0);
+        for (let i = 0; i < samples.length; i += 1) samples[i] = Math.random() * 2 - 1;
+        state.focusNoiseBuffer = buffer;
+      }
+
+      const source = ctx.createBufferSource();
+      const filter = ctx.createBiquadFilter();
+      const volume = ctx.createGain();
+      source.buffer = state.focusNoiseBuffer;
+      source.loop = true;
+      filter.type = "lowpass";
+      filter.frequency.value = 2600;
+      filter.Q.value = 0;
+      volume.gain.setValueAtTime(0, ctx.currentTime);
+      volume.gain.linearRampToValueAtTime(0.1, ctx.currentTime + 0.12);
+      source.connect(filter);
+      filter.connect(volume);
+      volume.connect(ctx.destination);
+      source.onended = () => {
+        source.disconnect();
+        filter.disconnect();
+        volume.disconnect();
+      };
+      source.start();
+      state.focusNoise = { source, volume };
+    } catch (_err) {
+      // Audio failures must not interrupt the timer.
     }
   }
 
@@ -694,6 +758,7 @@
     refreshCategoryButtons();
     updateTimerDisplay();
     updateLiveBanner();
+    syncFocusNoise();
   }
 
   async function commitCurrentEntry(elapsedSec, pomodoro) {
@@ -803,6 +868,18 @@
 
   async function cancelTimer() {
     await resetTimerToIdle(null);
+  }
+
+  async function finishTimer(finish) {
+    if (!state.timer.active || state.finishingTimer) return;
+    state.finishingTimer = true;
+    syncFocusNoise();
+    try {
+      await finish();
+    } finally {
+      state.finishingTimer = false;
+      syncFocusNoise();
+    }
   }
 
   async function selectCategory(catId) {
@@ -974,6 +1051,7 @@
     $("cfgDataDir").value = cfg.DEFAULT_DATA_DIR || "data";
     $("cfgToken").value = "";
     $("setupError").textContent = "";
+    syncFocusNoise();
   }
 
   function bindEvents() {
@@ -1053,6 +1131,9 @@
       if (document.visibilityState === "visible" && state.wakeLockDesired) {
         requestWakeLock();
       }
+      if (document.visibilityState === "visible" && shouldPlayFocusNoise() && state.audioCtx?.state === "interrupted") {
+        unlockAudio();
+      }
     });
 
     document.addEventListener("pointerdown", () => {
@@ -1122,6 +1203,17 @@
     });
 
     // Timer controls
+    $("chkFocusNoise").addEventListener("change", (e) => {
+      state.focusNoiseEnabled = e.target.checked;
+      localStorage.setItem(FOCUS_NOISE_PREF_KEY, state.focusNoiseEnabled ? "1" : "0");
+      if (shouldPlayFocusNoise()) unlockAudio();
+      syncFocusNoise();
+    });
+
+    document.addEventListener("click", () => {
+      if (shouldPlayFocusNoise() && state.audioCtx?.state !== "running") unlockAudio();
+    });
+
     $("timerModeTabs").addEventListener("click", (e) => {
       const btn = e.target.closest("[data-timer-mode]");
       if (!btn || state.timer.active) return;
@@ -1163,7 +1255,7 @@
     });
 
     $("btnStartPause").addEventListener("click", startOrPause);
-    $("btnStopSave").addEventListener("click", stopAndSave);
+    $("btnStopSave").addEventListener("click", () => finishTimer(stopAndSave));
     $("btnCancelTimer").addEventListener("click", cancelTimer);
 
     // Memos
@@ -1300,7 +1392,6 @@
     });
 
     // Periodic timer tick (handles iPad sleep wake-up cleanly)
-    let completing = false;
     setInterval(async () => {
       if (!state.weekData) return;
       const nowStr = S.formatLocalDate(new Date());
@@ -1313,14 +1404,7 @@
       if (state.timer.active && !state.timer.paused) {
         const elapsed = currentElapsedSec();
         if (state.timer.mode === "pomodoro" && elapsed >= state.timer.targetSec) {
-          if (!completing) {
-            completing = true;
-            try {
-              await completePomodoroPhase();
-            } finally {
-              completing = false;
-            }
-          }
+          await finishTimer(completePomodoroPhase);
           return;
         }
         updateTimerDisplay();
@@ -1343,6 +1427,8 @@
     buildCategoryButtons();
     bindEvents();
     updateWakeLockButton();
+    $("chkFocusNoise").checked = state.focusNoiseEnabled;
+    $("chkFocusNoise").disabled = !AudioContext;
 
     const savedLive = store.loadLiveStateLocal();
     restoreTimerFromLiveState(savedLive);
