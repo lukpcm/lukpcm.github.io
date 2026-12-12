@@ -791,7 +791,12 @@
     if (!state.timer.active) return;
     const elapsed = currentElapsedSec();
     if (elapsed >= cfg.MIN_SESSION_SECONDS) {
+      const savedNote = state.timer.note;
       await commitCurrentEntry(elapsed, false);
+      if (state.timer.note === savedNote) {
+        state.timer.note = "";
+        $("noteInput").value = "";
+      }
     }
     await resetTimerToIdle(null);
   }
