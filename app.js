@@ -937,9 +937,10 @@
       state.selectedWeek = target;
 
       const sel = $("weekSelect");
-      sel.innerHTML = state.weeks
-        .map((w) => `<option value="${S.escHtml(w)}">${S.escHtml(w)}</option>`)
-        .join("");
+      sel.replaceChildren(...state.weeks.map((weekId) => {
+        const dates = S.getWeekDates(weekId);
+        return new Option(`${weekId} · ${dates[0].slice(5)} ~ ${dates[6].slice(5)}`, weekId);
+      }));
       sel.value = target;
 
       state.weekData = await store.loadWeek(target, forceRemote);

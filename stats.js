@@ -1,8 +1,8 @@
-/* Pure JS ISO-week helpers, statistics aggregation, SVG charts, and Markdown renderer */
+/* Week helpers, statistics aggregation, SVG charts, and Markdown renderer */
 (function (global) {
   "use strict";
 
-  const WEEKDAY_KO = ["월", "화", "수", "목", "금", "토", "일"];
+  const WEEKDAY_KO = ["일", "월", "화", "수", "목", "금", "토"];
   const WEEK_RE = /^(\d{4})-W(\d{2})$/;
   const HHMM_RE = /^(\d{1,2}):(\d{2})$/;
   const HHMM_COMPACT_RE = /^(\d{2})(\d{2})$/;
@@ -35,18 +35,20 @@
     return `${formatLocalDate(dt)}T${pad2(dt.getHours())}:${pad2(dt.getMinutes())}:${pad2(dt.getSeconds())}`;
   }
 
-  function getWeekId(dateObj) {
+  function getWeekId(dateObj, sundayStart = true) {
     const src = dateObj || new Date();
     const utc = new Date(Date.UTC(src.getFullYear(), src.getMonth(), src.getDate()));
-    const dayNum = utc.getUTCDay() || 7;
-    utc.setUTCDate(utc.getUTCDate() + 4 - dayNum);
+    const dayNum = utc.getUTCDay();
+    // Use the ISO number for the Monday in the displayed week.
+    const daysToThursday = dayNum === 0 && !sundayStart ? -3 : 4 - dayNum;
+    utc.setUTCDate(utc.getUTCDate() + daysToThursday);
     const isoYear = utc.getUTCFullYear();
     const yearStart = new Date(Date.UTC(isoYear, 0, 1));
     const isoWeek = Math.ceil(((utc - yearStart) / 86400000 + 1) / 7);
     return `${isoYear}-W${pad2(isoWeek)}`;
   }
 
-  function getWeekDates(weekId) {
+  function getWeekDates(weekId, sundayStart = true) {
     const m = WEEK_RE.exec(String(weekId || ""));
     if (!m) {
       throw new Error(`Invalid week_id: ${weekId}`);
@@ -64,7 +66,7 @@
     const out = [];
     for (let i = 0; i < 7; i += 1) {
       const d = new Date(targetMonday.getTime());
-      d.setUTCDate(targetMonday.getUTCDate() + i);
+      d.setUTCDate(targetMonday.getUTCDate() + i - Number(sundayStart));
       out.push(`${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}`);
     }
     return out;

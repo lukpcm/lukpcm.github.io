@@ -3,9 +3,11 @@
   "use strict";
 
   const CFG_KEY = "tt_gh_config_v1";
-  const LOCAL_PREFIX = "tt_local_week_";
+  const LEGACY_LOCAL_PREFIX = "tt_local_week_";
+  const LOCAL_PREFIX = "tt_sunday_week_";
+  const WEEK_DIR = "sunday";
   const LOCAL_LIVE_KEY = "tt_local_live_state";
-  const WEEK_JSON_RE = /^(\d{4}-W\d{2})\.json$/;
+  const WEEK_ID_RE = /^\d{4}-W\d{2}$/;
 
   function utf8ToBase64(text) {
     const bytes = new TextEncoder().encode(text);
@@ -63,6 +65,14 @@
     };
   }
 
+  function recordsOnDates(week, dates) {
+    return {
+      attendance: Object.fromEntries(Object.entries(week?.attendance || {}).filter(([date]) => dates.includes(date))),
+      entries: (week?.entries || []).filter((entry) => dates.includes(entry.date)),
+      memos: (week?.memos || []).filter((memo) => dates.includes(memo.date)),
+    };
+  }
+
   class StoreClient {
     constructor() {
       this.config = this.loadSavedConfig();
@@ -111,6 +121,10 @@
     _repoPath(filename) {
       const dir = this._cleanDataDir();
       return dir ? `${dir}/${filename}` : filename;
+    }
+
+    _weekPath(filename) {
+      return this._repoPath(`${WEEK_DIR}/${filename}`);
     }
 
     _encodePath(path) {
@@ -181,39 +195,48 @@
       return next;
     }
 
-    async listWeeks() {
-      const currentWeek = global.TrackerStats.getWeekId(new Date());
-      const weeks = new Set([currentWeek]);
-
-      if (!this.isGitHubMode()) {
-        for (let i = 0; i < localStorage.length; i += 1) {
-          const k = localStorage.key(i);
-          if (k && k.startsWith(LOCAL_PREFIX)) {
-            const wid = k.slice(LOCAL_PREFIX.length);
-            if (/^\d{4}-W\d{2}$/.test(wid)) weeks.add(wid);
-          }
-        }
-        return [...weeks].sort().reverse();
-      }
-
-      const dir = this._cleanDataDir();
+    async _listRemoteFiles(dir) {
       const branch = encodeURIComponent(this.config.branch || "main");
       const dirPath = dir ? `/${this._encodePath(dir)}` : "";
-      const { status, data } = await this._ghFetch(
+      const { data } = await this._ghFetch(
         `/repos/${encodeURIComponent(this.config.owner)}/${encodeURIComponent(this.config.repo)}/contents${dirPath}?ref=${branch}`
       );
-      if (status !== 404 && Array.isArray(data)) {
-        for (const item of data) {
-          if (item && item.type === "file") {
-            const m = WEEK_JSON_RE.exec(item.name || "");
-            if (m) {
-              weeks.add(m[1]);
-              this.shaCache.set(this._repoPath(item.name), item.sha);
-            } else if ((item.name || "").endsWith(".md")) {
-              this.shaCache.set(this._repoPath(item.name), item.sha);
-            }
-          }
-        }
+      return Array.isArray(data) ? data : [];
+    }
+
+    async listWeeks() {
+      const stats = global.TrackerStats;
+      let legacyWeeks;
+      let sundayWeeks;
+      if (this.isGitHubMode()) {
+        const originalFiles = await this._listRemoteFiles(this._cleanDataDir());
+        const sundayFiles = originalFiles.some((item) => item?.type === "dir" && item.name === WEEK_DIR)
+          ? await this._listRemoteFiles(this._repoPath(WEEK_DIR))
+          : [];
+        const weekIds = (files) => files
+          .filter((item) => item?.type === "file" && item.name.endsWith(".json"))
+          .map((item) => item.name.slice(0, -5))
+          .filter((wid) => WEEK_ID_RE.test(wid));
+        legacyWeeks = weekIds(originalFiles);
+        sundayWeeks = weekIds(sundayFiles);
+      } else {
+        const keys = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i));
+        const weekIds = (prefix) => keys
+          .filter((key) => key?.startsWith(prefix))
+          .map((key) => key.slice(prefix.length))
+          .filter((wid) => WEEK_ID_RE.test(wid));
+        legacyWeeks = weekIds(LEGACY_LOCAL_PREFIX);
+        sundayWeeks = weekIds(LOCAL_PREFIX);
+      }
+
+      const weeks = new Set([stats.getWeekId(), ...sundayWeeks, ...legacyWeeks]);
+      for (const legacyId of legacyWeeks) {
+        const sunday = stats.getWeekDates(legacyId, false)[6];
+        const nextWeekId = stats.getWeekId(new Date(`${sunday}T12:00:00`));
+        if (weeks.has(nextWeekId)) continue;
+        const record = await this._readStoredWeek(legacyId, { legacy: true });
+        const { attendance, entries, memos } = recordsOnDates(record, [sunday]);
+        if (attendance[sunday] || entries.length || memos.length) weeks.add(nextWeekId);
       }
       return [...weeks].sort().reverse();
     }
@@ -231,7 +254,7 @@
       };
     }
 
-    async _putRemoteFile(repoFilePath, textContent, message) {
+    async _putRemoteFile(repoFilePath, textContent, message, { createOnly = false } = {}) {
       const branch = this.config.branch || "main";
       const owner = encodeURIComponent(this.config.owner);
       const repo = encodeURIComponent(this.config.repo);
@@ -253,6 +276,8 @@
           this.shaCache.set(repoFilePath, data.content.sha);
         }
       };
+
+      if (createOnly) return attemptPut();
 
       let knownSha = this.shaCache.get(repoFilePath);
       if (!knownSha) {
@@ -278,41 +303,47 @@
         return structuredClone(this.weekCache.get(wid));
       }
 
-      if (!this.isGitHubMode()) {
-        const raw = localStorage.getItem(`${LOCAL_PREFIX}${wid}`);
-        const payload = raw ? JSON.parse(raw) : newWeekPayload(wid);
-        payload.attendance = payload.attendance || {};
-        payload.entries = payload.entries || [];
-        payload.memos = payload.memos || [];
-        this.weekCache.set(wid, payload);
-        return structuredClone(payload);
-      }
-
-      const payload = await this._loadRemoteWeek(wid);
+      const payload = await this._readWeek(wid);
       this.weekCache.set(wid, payload);
       return structuredClone(payload);
     }
 
-    async _loadRemoteWeek(wid, ref) {
-      const remote = await this._getRemoteFile(this._repoPath(`${wid}.json`), ref);
-      if (!remote) return newWeekPayload(wid);
-
-      const payload = JSON.parse(remote.text);
-      const dates = global.TrackerStats.getWeekDates(wid);
-      payload.week_id = payload.week_id || wid;
-      payload.start_date = payload.start_date || dates[0];
-      payload.end_date = payload.end_date || dates[dates.length - 1];
-      payload.attendance = payload.attendance || {};
-      payload.entries = payload.entries || [];
-      payload.memos = payload.memos || [];
-      return payload;
+    async _readStoredWeek(wid, { legacy = false, ref } = {}) {
+      const path = legacy ? this._repoPath(`${wid}.json`) : this._weekPath(`${wid}.json`);
+      const raw = this.isGitHubMode()
+        ? (await this._getRemoteFile(path, ref))?.text
+        : localStorage.getItem(`${legacy ? LEGACY_LOCAL_PREFIX : LOCAL_PREFIX}${wid}`);
+      return raw ? JSON.parse(raw) : null;
     }
 
-    async _commitWeekEdit(wid, mutator, message) {
+    async _readWeek(wid, ref) {
+      const payload = newWeekPayload(wid);
+      const stored = await this._readStoredWeek(wid, { ref });
+      if (stored) return { ...payload, ...stored };
+
+      const stats = global.TrackerStats;
+      const [sunday, ...weekdays] = stats.getWeekDates(wid);
+      const previousId = stats.getWeekId(new Date(`${sunday}T12:00:00`), false);
+      const [previous, current] = await Promise.all([
+        this._readStoredWeek(previousId, { legacy: true, ref }),
+        this._readStoredWeek(wid, { legacy: true, ref }),
+      ]);
+      const first = recordsOnDates(previous, [sunday]);
+      const rest = recordsOnDates(current, weekdays);
+      return {
+        ...payload,
+        updated_at: [previous?.updated_at, current?.updated_at].filter(Boolean).sort().at(-1) || payload.updated_at,
+        attendance: { ...first.attendance, ...rest.attendance },
+        entries: [...first.entries, ...rest.entries],
+        memos: [...first.memos, ...rest.memos],
+      };
+    }
+
+    async _commitWeekMutation(wid, mutator, message) {
       const branch = this.config.branch || "main";
       const repo = `/repos/${encodeURIComponent(this.config.owner)}/${encodeURIComponent(this.config.repo)}`;
-      const jsonPath = this._repoPath(`${wid}.json`);
-      const mdPath = this._repoPath(`${wid}.md`);
+      const jsonPath = this._weekPath(`${wid}.json`);
+      const mdPath = this._weekPath(`${wid}.md`);
       const request = async (path, method = "GET", body) => {
         const options = body ? {
           method,
@@ -326,8 +357,8 @@
 
       for (let attempt = 0; attempt < 3; attempt += 1) {
         const head = await request(`/commits/${encodeURIComponent(branch)}`);
-        const week = await this._loadRemoteWeek(wid, head.sha);
-        mutator(week);
+        const week = await this._readWeek(wid, head.sha);
+        const result = mutator(week);
         week.updated_at = global.TrackerStats.formatLocalIso(new Date());
 
         // Commit the source data and its report together against the same branch head.
@@ -355,51 +386,46 @@
         this.shaCache.delete(jsonPath);
         this.shaCache.delete(mdPath);
         this.weekCache.set(wid, structuredClone(week));
-        return week;
+        return { weekData: week, result };
       }
     }
 
     async saveWeek(weekData, commitMsg) {
-      return this._enqueue(async () => {
-        const wid = weekData.week_id;
-        const copy = structuredClone(weekData);
-        copy.updated_at = global.TrackerStats.formatLocalIso(new Date());
-        this.weekCache.set(wid, copy);
-
-        if (!this.isGitHubMode()) {
-          localStorage.setItem(`${LOCAL_PREFIX}${wid}`, JSON.stringify(copy));
-          return structuredClone(copy);
-        }
-
-        const jsonText = JSON.stringify(copy, null, 2);
-        const mdText = global.TrackerStats.renderMarkdown(copy);
-        const msg = commitMsg || `Update tracker ${wid}`;
-
-        await this._putRemoteFile(this._repoPath(`${wid}.json`), jsonText, `${msg} (json)`);
-        await this._putRemoteFile(this._repoPath(`${wid}.md`), mdText, `${msg} (md)`);
-        return structuredClone(copy);
-      });
+      const copy = structuredClone(weekData);
+      const { weekData: saved } = await this.mutateWeek(copy.week_id, (week) => Object.assign(week, copy), commitMsg);
+      return saved;
     }
 
     async mutateWeek(weekId, mutator, commitMsg) {
       return this._enqueue(async () => {
         const wid = weekId || global.TrackerStats.getWeekId(new Date());
-        const data = await this.loadWeek(wid, this.isGitHubMode());
-        const result = mutator(data);
-        data.updated_at = global.TrackerStats.formatLocalIso(new Date());
-        this.weekCache.set(wid, structuredClone(data));
-
-        if (!this.isGitHubMode()) {
-          localStorage.setItem(`${LOCAL_PREFIX}${wid}`, JSON.stringify(data));
-          return { weekData: structuredClone(data), result };
+        const msg = commitMsg || `Update tracker ${wid}`;
+        if (this.isGitHubMode()) {
+          try {
+            return await this._commitWeekMutation(wid, mutator, msg);
+          } catch (err) {
+            // An empty repository needs its first file before it has a Git tree.
+            if (err.status !== 409 || !/repository is empty/i.test(err.message)) throw err;
+          }
         }
 
-        const jsonText = JSON.stringify(data, null, 2);
-        const mdText = global.TrackerStats.renderMarkdown(data);
-        const msg = commitMsg || `Update tracker ${wid}`;
-        await this._putRemoteFile(this._repoPath(`${wid}.json`), jsonText, `${msg} (json)`);
-        await this._putRemoteFile(this._repoPath(`${wid}.md`), mdText, `${msg} (md)`);
-        return { weekData: structuredClone(data), result };
+        const data = await this._readWeek(wid);
+        const result = mutator(data);
+        data.updated_at = global.TrackerStats.formatLocalIso(new Date());
+
+        if (this.isGitHubMode()) {
+          try {
+            await this._putRemoteFile(this._weekPath(`${wid}.json`), JSON.stringify(data, null, 2), `${msg} (json)`, { createOnly: true });
+          } catch (err) {
+            if (err.status === 409 || err.status === 422) return this._commitWeekMutation(wid, mutator, msg);
+            throw err;
+          }
+          await this._putRemoteFile(this._weekPath(`${wid}.md`), global.TrackerStats.renderMarkdown(data), `${msg} (md)`);
+        } else {
+          localStorage.setItem(`${LOCAL_PREFIX}${wid}`, JSON.stringify(data));
+        }
+        this.weekCache.set(wid, structuredClone(data));
+        return { weekData: data, result };
       });
     }
 
@@ -576,11 +602,7 @@
         if (changes.note !== undefined) entry.note = changes.note.trim();
       };
 
-      const message = `Edit activity ${entryId}`;
-      if (this.isGitHubMode()) {
-        return this._enqueue(() => this._commitWeekEdit(weekId, update, message));
-      }
-      const { weekData } = await this.mutateWeek(weekId, update, message);
+      const { weekData } = await this.mutateWeek(weekId, update, `Edit activity ${entryId}`);
       return weekData;
     }
 
