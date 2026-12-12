@@ -521,9 +521,35 @@ html[data-theme="dark"] .sync-pill.error {
   cursor: pointer;
 }
 
-.focus-noise-option {
+.focus-noise-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 16px;
   margin-top: 10px;
   color: var(--text-sub);
+}
+
+.focus-noise-volume {
+  display: flex;
+  align-items: center;
+  flex: 1 1 155px;
+  gap: 8px;
+  font-size: 0.85rem;
+}
+
+.focus-noise-volume input {
+  flex: 1;
+  min-width: 0;
+  min-height: 32px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.focus-noise-volume output {
+  min-width: 4ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .mode-badge {

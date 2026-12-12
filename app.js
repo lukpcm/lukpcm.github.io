@@ -8,6 +8,7 @@
   const WAKE_PREF_KEY = "tt_wake_lock_pref_v1";
   const THEME_PREF_KEY = "tt_theme_pref_v1";
   const FOCUS_NOISE_PREF_KEY = "tt_focus_noise_pref_v1";
+  const FOCUS_NOISE_VOLUME_KEY = "tt_focus_noise_volume_v1";
   const AudioContext = global.AudioContext || global.webkitAudioContext;
   const DIAL_CX = 110;
   const DIAL_CY = 110;
@@ -76,6 +77,11 @@
       (timer.mode !== "pomodoro" || (timer.phase === "focus" && currentElapsedSec() < timer.targetSec));
   }
 
+  function applyFocusNoiseVolume(gain) {
+    const volume = $("focusNoiseVolume").valueAsNumber / 100;
+    gain.setTargetAtTime(volume * 0.2, state.audioCtx.currentTime, 0.025);
+  }
+
   function syncFocusNoise() {
     const ctx = state.audioCtx;
     if (!ctx) return;
@@ -109,7 +115,7 @@
       filter.frequency.value = 2600;
       filter.Q.value = 0;
       volume.gain.setValueAtTime(0, ctx.currentTime);
-      volume.gain.linearRampToValueAtTime(0.1, ctx.currentTime + 0.12);
+      applyFocusNoiseVolume(volume.gain);
       source.connect(filter);
       filter.connect(volume);
       volume.connect(ctx.destination);
@@ -1210,6 +1216,13 @@
       syncFocusNoise();
     });
 
+    $("focusNoiseVolume").addEventListener("input", (e) => {
+      const { value } = e.target;
+      $("focusNoiseVolumeValue").value = `${value}%`;
+      localStorage.setItem(FOCUS_NOISE_VOLUME_KEY, value);
+      if (state.focusNoise) applyFocusNoiseVolume(state.focusNoise.volume.gain);
+    });
+
     document.addEventListener("click", () => {
       if (shouldPlayFocusNoise() && state.audioCtx?.state !== "running") unlockAudio();
     });
@@ -1429,6 +1442,11 @@
     updateWakeLockButton();
     $("chkFocusNoise").checked = state.focusNoiseEnabled;
     $("chkFocusNoise").disabled = !AudioContext;
+    const noiseVolume = $("focusNoiseVolume");
+    const savedVolume = localStorage.getItem(FOCUS_NOISE_VOLUME_KEY);
+    if (savedVolume !== null) noiseVolume.value = savedVolume;
+    noiseVolume.disabled = !AudioContext;
+    $("focusNoiseVolumeValue").value = `${noiseVolume.value}%`;
 
     const savedLive = store.loadLiveStateLocal();
     restoreTimerFromLiveState(savedLive);

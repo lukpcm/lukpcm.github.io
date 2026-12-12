@@ -23,7 +23,7 @@
       } catch (_e) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=focus-noise" />
+  <link rel="stylesheet" href="styles.css?v=focus-noise-volume" />
 </head>
 <body>
   <!-- Setup / Login Screen -->
@@ -177,10 +177,17 @@
             <button type="button" class="btn dark" id="btnStopSave">⏹ 저장 &amp; 종료</button>
             <button type="button" class="btn soft" id="btnCancelTimer">취소</button>
           </div>
-          <label class="check-label focus-noise-option">
-            <input type="checkbox" id="chkFocusNoise" />
-            <span>화이트 노이즈</span>
-          </label>
+          <div class="focus-noise-controls">
+            <label class="check-label">
+              <input type="checkbox" id="chkFocusNoise" />
+              <span>화이트 노이즈</span>
+            </label>
+            <div class="focus-noise-volume">
+              <label for="focusNoiseVolume">음량</label>
+              <input type="range" id="focusNoiseVolume" aria-label="화이트 노이즈 음량" min="0" max="100" value="50" />
+              <output id="focusNoiseVolumeValue" for="focusNoiseVolume" aria-hidden="true">50%</output>
+            </div>
+          </div>
         </div>
 
         <!-- Today Summary Strip -->
@@ -411,6 +418,6 @@
   <script src="config.js"></script>
   <script src="stats.js?v=sunday-weeks"></script>
   <script src="github_store.js?v=sunday-weeks"></script>
-  <script src="app.js?v=focus-noise"></script>
+  <script src="app.js?v=focus-noise-volume"></script>
 </body>
 </html>
