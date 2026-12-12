@@ -218,13 +218,13 @@
       return [...weeks].sort().reverse();
     }
 
-    async _getRemoteFile(repoFilePath) {
-      const branch = encodeURIComponent(this.config.branch || "main");
+    async _getRemoteFile(repoFilePath, ref) {
+      const revision = encodeURIComponent(ref || this.config.branch || "main");
       const { status, data } = await this._ghFetch(
-        `/repos/${encodeURIComponent(this.config.owner)}/${encodeURIComponent(this.config.repo)}/contents/${this._encodePath(repoFilePath)}?ref=${branch}`
+        `/repos/${encodeURIComponent(this.config.owner)}/${encodeURIComponent(this.config.repo)}/contents/${this._encodePath(repoFilePath)}?ref=${revision}`
       );
       if (status === 404 || !data) return null;
-      this.shaCache.set(repoFilePath, data.sha);
+      if (!ref) this.shaCache.set(repoFilePath, data.sha);
       return {
         sha: data.sha,
         text: base64ToUtf8(data.content),
@@ -288,23 +288,75 @@
         return structuredClone(payload);
       }
 
-      const filePath = this._repoPath(`${wid}.json`);
-      const remote = await this._getRemoteFile(filePath);
-      let payload;
-      if (!remote) {
-        payload = newWeekPayload(wid);
-      } else {
-        payload = JSON.parse(remote.text);
-        payload.week_id = payload.week_id || wid;
-        const dates = global.TrackerStats.getWeekDates(wid);
-        payload.start_date = payload.start_date || dates[0];
-        payload.end_date = payload.end_date || dates[dates.length - 1];
-        payload.attendance = payload.attendance || {};
-        payload.entries = payload.entries || [];
-        payload.memos = payload.memos || [];
-      }
+      const payload = await this._loadRemoteWeek(wid);
       this.weekCache.set(wid, payload);
       return structuredClone(payload);
+    }
+
+    async _loadRemoteWeek(wid, ref) {
+      const remote = await this._getRemoteFile(this._repoPath(`${wid}.json`), ref);
+      if (!remote) return newWeekPayload(wid);
+
+      const payload = JSON.parse(remote.text);
+      const dates = global.TrackerStats.getWeekDates(wid);
+      payload.week_id = payload.week_id || wid;
+      payload.start_date = payload.start_date || dates[0];
+      payload.end_date = payload.end_date || dates[dates.length - 1];
+      payload.attendance = payload.attendance || {};
+      payload.entries = payload.entries || [];
+      payload.memos = payload.memos || [];
+      return payload;
+    }
+
+    async _commitWeekEdit(wid, mutator, message) {
+      const branch = this.config.branch || "main";
+      const repo = `/repos/${encodeURIComponent(this.config.owner)}/${encodeURIComponent(this.config.repo)}`;
+      const jsonPath = this._repoPath(`${wid}.json`);
+      const mdPath = this._repoPath(`${wid}.md`);
+      const request = async (path, method = "GET", body) => {
+        const options = body ? {
+          method,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        } : { method };
+        const { data } = await this._ghFetch(`${repo}${path}`, options);
+        if (!data) throw new Error("GitHub 저장소 또는 브랜치를 찾을 수 없습니다.");
+        return data;
+      };
+
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        const head = await request(`/commits/${encodeURIComponent(branch)}`);
+        const week = await this._loadRemoteWeek(wid, head.sha);
+        mutator(week);
+        week.updated_at = global.TrackerStats.formatLocalIso(new Date());
+
+        // Commit the source data and its report together against the same branch head.
+        const files = [
+          { path: jsonPath, content: JSON.stringify(week, null, 2) },
+          { path: mdPath, content: global.TrackerStats.renderMarkdown(week) },
+        ];
+        const tree = await request("/git/trees", "POST", {
+          base_tree: head.commit.tree.sha,
+          tree: files.map((file) => ({ ...file, mode: "100644", type: "blob" })),
+        });
+        const commit = await request("/git/commits", "POST", {
+          message,
+          tree: tree.sha,
+          parents: [head.sha],
+        });
+
+        try {
+          await request(`/git/refs/heads/${this._encodePath(branch)}`, "PATCH", { sha: commit.sha, force: false });
+        } catch (err) {
+          if (attempt < 2 && (err.status === 409 || err.status === 422)) continue;
+          throw err;
+        }
+
+        this.shaCache.delete(jsonPath);
+        this.shaCache.delete(mdPath);
+        this.weekCache.set(wid, structuredClone(week));
+        return week;
+      }
     }
 
     async saveWeek(weekData, commitMsg) {
@@ -490,6 +542,46 @@
         `Add ${catId} entry (${durationSec}s)`
       );
       return { entry, weekData };
+    }
+
+    async updateEntry(weekId, entryId, changes) {
+      const stats = global.TrackerStats;
+      const categories = global.TRACKER_CONFIG.CATEGORY_MAP;
+      const update = (week) => {
+        const entry = week.entries.find((item) => item.id === entryId);
+        if (!entry) throw new Error("이미 삭제되었거나 찾을 수 없는 기록입니다.");
+
+        if (changes.start !== undefined || changes.end !== undefined) {
+          const start = (changes.start ?? entry.start ?? "").padEnd(19, ":00");
+          const end = (changes.end ?? entry.end ?? "").padEnd(19, ":00");
+          const startDate = new Date(start);
+          const endDate = new Date(end);
+          if (stats.formatLocalIso(startDate) !== start || stats.formatLocalIso(endDate) !== end) {
+            throw new Error("시작과 종료 날짜 및 시각을 확인하세요.");
+          }
+          const durationSec = (endDate - startDate) / 1000;
+          if (durationSec <= 0) throw new Error("종료 시각은 시작 시각보다 늦어야 합니다.");
+          if (stats.getWeekId(startDate) !== weekId) throw new Error("시작 시각은 선택한 주차에 있어야 합니다.");
+
+          entry.date = stats.formatLocalDate(startDate);
+          entry.start = start;
+          entry.end = end;
+          entry.duration_sec = durationSec;
+        }
+
+        if (changes.category !== undefined) {
+          if (!Object.hasOwn(categories, changes.category)) throw new Error("카테고리를 선택하세요.");
+          entry.category = changes.category;
+        }
+        if (changes.note !== undefined) entry.note = changes.note.trim();
+      };
+
+      const message = `Edit activity ${entryId}`;
+      if (this.isGitHubMode()) {
+        return this._enqueue(() => this._commitWeekEdit(weekId, update, message));
+      }
+      const { weekData } = await this.mutateWeek(weekId, update, message);
+      return weekData;
     }
 
     async deleteEntry(weekId, entryId) {

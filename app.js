@@ -33,6 +33,7 @@
     },
     statusOverride: null,
     editingAttField: null,
+    editingEntry: null,
     lastSummaryRefreshMs: Date.now(),
     lastDayStr: S.formatLocalDate(new Date()),
     audioCtx: null,
@@ -679,9 +680,12 @@
             <td>${S.escHtml(st)} ~ ${S.escHtml(en)}</td>
             <td><span class="badge" style="background:${S.escHtml(c.color)}20;color:${S.escHtml(c.color)}">${S.escHtml(c.emoji)} ${S.escHtml(c.label)}</span></td>
             <td>${S.formatDuration(e.duration_sec)}</td>
-            <td>${S.escHtml(e.note || "-")}</td>
+            <td class="entry-note">${S.escHtml(e.note || "-")}</td>
             <td>${e.pomodoro ? "🍅" : ""}</td>
-            <td><button type="button" class="icon-del" data-entry-del="${S.escHtml(e.id)}" title="삭제">✕</button></td>
+            <td>
+              <button type="button" class="btn soft btn-sm" data-entry-edit="${S.escHtml(e.id)}">수정</button>
+              <button type="button" class="icon-del" data-entry-del="${S.escHtml(e.id)}" title="삭제">✕</button>
+            </td>
           </tr>`;
         })
         .join("");
@@ -846,6 +850,67 @@
   function closeAttModal() {
     $("attModal").classList.add("hidden");
     state.editingAttField = null;
+  }
+
+  function openEntryEditor(entryId) {
+    const entry = state.weekData.entries.find((item) => item.id === entryId);
+    if (!entry) return;
+
+    const startDate = (entry.start || "").slice(0, 10) || entry.date;
+    $("entryStartDate").textContent = startDate;
+    $("entryStart").value = (entry.start || "").slice(11, 19);
+    $("entryEnd").value = (entry.end || "").slice(11, 19);
+    $("entryEndDate").min = startDate;
+    $("entryEndDate").value = (entry.end || "").slice(0, 10) || startDate;
+    $("entryCategory").value = Object.hasOwn(cfg.CATEGORY_MAP, entry.category) ? entry.category : "other";
+    $("entryNote").value = entry.note || "";
+    $("entryError").textContent = "";
+    state.editingEntry = {
+      entryId,
+      weekId: state.weekData.week_id,
+      startDate,
+      original: Object.fromEntries(new FormData($("entryForm"))),
+    };
+    $("entryDialog").showModal();
+  }
+
+  async function saveEntryEdit(event) {
+    event.preventDefault();
+    const save = $("entrySave");
+    if (!state.editingEntry || save.disabled) return;
+
+    const { entryId, weekId, startDate, original } = state.editingEntry;
+    const values = Object.fromEntries(new FormData(event.currentTarget));
+    const changes = {};
+    if (values.start !== original.start) changes.start = `${startDate}T${values.start.padEnd(8, ":00")}`;
+    if (values.end !== original.end || values.endDate !== original.endDate) {
+      changes.end = `${values.endDate}T${values.end.padEnd(8, ":00")}`;
+    }
+    if (values.category !== original.category) changes.category = values.category;
+    if (values.note !== original.note) changes.note = values.note;
+
+    if (!Object.keys(changes).length) {
+      $("entryDialog").close();
+      return;
+    }
+
+    save.disabled = true;
+    $("entryCancel").disabled = true;
+    $("entryError").textContent = "";
+    try {
+      const week = await withSync("기록 수정", () => store.updateEntry(weekId, entryId, changes));
+      $("entryDialog").close();
+      if (weekId === state.selectedWeek) {
+        state.weekData = week;
+        renderAll();
+        $("entryTbody").querySelector(`[data-entry-edit="${CSS.escape(entryId)}"]`)?.focus();
+      }
+    } catch (err) {
+      $("entryError").textContent = err.message;
+    } finally {
+      save.disabled = false;
+      $("entryCancel").disabled = false;
+    }
   }
 
   function triggerDownload(filename, content, mimeType) {
@@ -1158,7 +1223,22 @@
       renderAll();
     });
 
+    $("entryCategory").replaceChildren(...cfg.CATEGORIES.map((cat) => new Option(`${cat.emoji} ${cat.label}`, cat.id)));
+    $("entryForm").addEventListener("submit", saveEntryEdit);
+    $("entryCancel").addEventListener("click", () => $("entryDialog").close());
+    $("entryDialog").addEventListener("cancel", (e) => {
+      if ($("entrySave").disabled) e.preventDefault();
+    });
+    $("entryDialog").addEventListener("close", () => {
+      state.editingEntry = null;
+    });
+
     $("entryTbody").addEventListener("click", async (e) => {
+      const edit = e.target.closest("[data-entry-edit]");
+      if (edit) {
+        openEntryEditor(edit.dataset.entryEdit);
+        return;
+      }
       const btn = e.target.closest("[data-entry-del]");
       if (!btn) return;
       const entryId = btn.getAttribute("data-entry-del");

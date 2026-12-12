@@ -145,6 +145,8 @@ button, input, select {
 input[type="text"],
 input[type="password"],
 input[type="number"],
+input[type="time"],
+input[type="date"],
 select {
   width: 100%;
   min-height: 42px;
@@ -1090,6 +1092,13 @@ tr.today-row {
   padding: 14px;
 }
 
+.entry-note {
+  min-width: 7rem;
+  max-width: 16rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* Modals */
 .modal-backdrop {
   position: fixed;
@@ -1121,4 +1130,22 @@ tr.today-row {
   display: flex;
   gap: 8px;
   margin-top: 10px;
+}
+
+.entry-editor {
+  width: calc(100% - 24px);
+  max-height: calc(100% - 24px);
+  color: var(--text);
+}
+
+.entry-editor::backdrop {
+  background: rgba(2, 6, 23, 0.58);
+}
+
+.entry-editor .form-row-2 {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+}
+
+.entry-editor button[type="submit"] {
+  flex: 1;
 }
