@@ -124,19 +124,18 @@
       const savedSpan = start !== null && end !== null ? (end - start) / 1000 : 0;
       elapsedSec = Math.max(activeSec, savedSpan);
     }
-    const prefix = estimated ? "약 " : "";
     const isFocus = global.TRACKER_CONFIG.CATEGORY_MAP[entry.category]?.is_focus;
     let recorded = formatClock(activeSec, true);
     if (isFocus) {
       const percent = elapsedSec > 0
-        ? `${prefix}${Math.round(Math.min(1, activeSec / elapsedSec) * 1000) / 10}%`
+        ? `${Math.round(Math.min(1, activeSec / elapsedSec) * 1000) / 10}%`
         : "—";
       recorded += ` (${percent})`;
     }
     return {
       start: displayTime(entry.start),
       end: displayTime(entry.end),
-      elapsed: !estimated || elapsedSec > 0 ? `${prefix}${formatClock(elapsedSec, true)}` : "—",
+      elapsed: !estimated || elapsedSec > 0 ? formatClock(elapsedSec, true) : "—",
       recorded,
     };
   }
