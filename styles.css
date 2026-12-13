@@ -14,6 +14,7 @@
   --accent-text: #3730a3;
   --green: #10b981;
   --red: #ef4444;
+  --elapsed-alert: #b91c1c;
   --amber: #f59e0b;
   --today-row: rgba(238, 242, 255, 0.55);
   --shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
@@ -44,6 +45,7 @@ html[data-theme="dark"] {
   --accent: #6366f1;
   --accent-soft: rgba(99, 102, 241, 0.18);
   --accent-text: #c7d2fe;
+  --elapsed-alert: #fca5a5;
   --today-row: rgba(99, 102, 241, 0.14);
   --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
   --shadow-lg: 0 16px 36px rgba(0, 0, 0, 0.55);
@@ -751,6 +753,20 @@ html[data-theme="dark"] .mode-badge.remote {
   font-size: 0.82rem;
   font-variant-numeric: tabular-nums;
   text-align: center;
+}
+
+.elapsed-warning {
+  color: var(--elapsed-alert);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .elapsed-warning {
+    animation: elapsed-warning-pulse 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes elapsed-warning-pulse {
+  50% { opacity: 0.72; }
 }
 
 .cat-grid {

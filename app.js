@@ -9,6 +9,7 @@
   const THEME_PREF_KEY = "tt_theme_pref_v1";
   const FOCUS_NOISE_PREF_KEY = "tt_focus_noise_pref_v1";
   const FOCUS_NOISE_VOLUME_KEY = "tt_focus_noise_volume_v1";
+  const REST_ALERT_SECONDS = 10 * 60;
   const AudioContext = global.AudioContext || global.webkitAudioContext;
   const DIAL_CX = 110;
   const DIAL_CY = 110;
@@ -493,10 +494,12 @@
 
   function updatePauseClock() {
     const { active, paused, pausedAtMs } = state.timer;
-    $("timerPauseElapsed").classList.toggle("hidden", !active || !paused);
-    if (active && paused) {
-      $("timerPauseClock").textContent = pausedAtMs === null ? "—" : S.formatClock((Date.now() - pausedAtMs) / 1000, true);
-    }
+    const visible = active && paused;
+    const elapsed = visible && pausedAtMs !== null ? (Date.now() - pausedAtMs) / 1000 : null;
+    const clock = $("timerPauseClock");
+    $("timerPauseElapsed").classList.toggle("hidden", !visible);
+    clock.classList.toggle("elapsed-warning", elapsed !== null && elapsed >= REST_ALERT_SECONDS);
+    if (visible) clock.textContent = elapsed === null ? "—" : S.formatClock(elapsed, true);
   }
 
   function updateLiveBanner() {
@@ -509,12 +512,18 @@
     const catLbl = $("liveCategoryLabel");
     const noteEl = $("liveNote");
     const clockEl = $("liveClock");
+    const trackerRestClock = $("timerAutoRestClock");
     const progWrap = $("liveProgressWrap");
     const progBar = $("liveProgressBar");
+    const isAutoRest = !t.active && ts.clock_in && !ts.clock_out;
+    const idleElapsed = isAutoRest && ts.idle_since_ts ? Date.now() / 1000 - ts.idle_since_ts : 0;
+    const warn = idleElapsed >= REST_ALERT_SECONDS;
+    clockEl.classList.toggle("elapsed-warning", warn);
+    trackerRestClock.classList.toggle("elapsed-warning", warn);
 
     if (!t.active) {
       progWrap.classList.add("hidden");
-      if (ts.clock_in && !ts.clock_out) {
+      if (isAutoRest) {
         banner.style.borderLeftColor = "#10b981";
         emojiEl.textContent = "☕";
         emojiEl.style.background = "#10b98118";
@@ -522,10 +531,9 @@
         badgeEl.textContent = "자동 휴식 중";
         catLbl.textContent = "☕ 휴식 (출근 후 미기록 자동 반영)";
         noteEl.textContent = `오늘 휴식 합계 ${S.formatDuration(ts.categories.break || 0)}`;
-        const idleElapsed = ts.idle_since_ts ? Math.max(0, Date.now() / 1000 - ts.idle_since_ts) : 0;
         const idleClock = S.formatClock(idleElapsed, true);
         clockEl.textContent = idleClock;
-        $("timerAutoRestClock").textContent = `(${idleClock})`;
+        trackerRestClock.textContent = `(${idleClock})`;
       } else if (ts.clock_out) {
         banner.style.borderLeftColor = "var(--border-strong)";
         emojiEl.textContent = "🏠";
