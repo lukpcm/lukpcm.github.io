@@ -5,8 +5,8 @@
   global.TRACKER_CONFIG = {
     CATEGORIES: [
       { id: "focus", label: "집중", emoji: "🎯", color: "#4f46e5", is_focus: true },
-      { id: "meal", label: "식사", emoji: "🍽️", color: "#f59e0b", is_focus: false },
       { id: "break", label: "휴식", emoji: "☕", color: "#10b981", is_focus: false },
+      { id: "meal", label: "식사", emoji: "🍽️", color: "#f59e0b", is_focus: false },
       { id: "distraction", label: "토론", emoji: "🗣️", color: "#ef4444", is_focus: false },
       { id: "commute", label: "회의", emoji: "👥", color: "#64748b", is_focus: false },
       { id: "other", label: "기타", emoji: "📌", color: "#8b5cf6", is_focus: false },
