@@ -108,6 +108,32 @@
     return `${pad2(m)}:${pad2(s)}`;
   }
 
+  function formatTimelineTiming(entry) {
+    const displayTime = (timestamp) => {
+      if (!timestamp) return "—";
+      const date = timestamp.slice(0, 10);
+      const time = timestamp.slice(11, 19);
+      return date === entry.date ? time : `${date.slice(5)} ${time}`;
+    };
+    const hasElapsed = Number.isFinite(entry.elapsed_sec);
+    const activeSec = Math.max(0, Number(entry.duration_sec) || 0);
+    const isFocus = global.TRACKER_CONFIG.CATEGORY_MAP[entry.category]?.is_focus;
+    let recorded = formatClock(activeSec, true);
+    if (isFocus) {
+      const elapsedSec = entry.elapsed_sec;
+      const percent = hasElapsed && elapsedSec > 0
+        ? `${Math.round(Math.min(1, activeSec / elapsedSec) * 1000) / 10}%`
+        : "—";
+      recorded += ` (${percent})`;
+    }
+    return {
+      start: displayTime(entry.start),
+      end: displayTime(entry.end),
+      elapsed: hasElapsed ? formatClock(entry.elapsed_sec, true) : "—",
+      recorded,
+    };
+  }
+
   function parseLocalIsoMs(value) {
     if (!value) return null;
     const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/.exec(String(value));
@@ -299,7 +325,9 @@
         if (sMs !== null && eMs === null && dur > 0) eMs = sMs + dur * 1000;
         else if (eMs !== null && sMs === null && dur > 0) sMs = eMs - dur * 1000;
         if (sMs !== null && eMs !== null && eMs > sMs) {
-          intervals.push([sMs, eMs]);
+          // Attendance coverage credits the recorded duration to the end of the session.
+          const coveredStart = Number.isFinite(entry.elapsed_sec) ? Math.max(sMs, eMs - dur * 1000) : sMs;
+          if (coveredStart < eMs) intervals.push([coveredStart, eMs]);
           if (eMs > latestEntryEndMs) latestEntryEndMs = eMs;
         }
       }
@@ -539,24 +567,23 @@
       "",
       "## 📋 상세 타임라인",
       "",
-      "| 날짜 | 시간 | 카테고리 | 소요 | 메모 | 🍅 |",
-      "| --- | --- | --- | ---: | --- | :---: |"
+      "| 날짜 | 시작 | 종료 | 카테고리 | 전체 경과 | 기록 시간 (집중률) | 메모 | 🍅 |",
+      "| --- | --- | --- | --- | ---: | ---: | --- | :---: |"
     );
 
     const entries = [...(weekData.entries || [])].sort((a, b) =>
       (b.start || "").localeCompare(a.start || "")
     );
     if (entries.length === 0) {
-      lines.push("| - | - | - | - | 기록된 활동이 없습니다 | - |");
+      lines.push("| - | - | - | - | - | - | 기록된 활동이 없습니다 | - |");
     } else {
       for (const entry of entries) {
         const cat = cfg.CATEGORY_MAP[entry.category] || cfg.CATEGORY_MAP.other;
-        const st = (entry.start || "").slice(11, 16);
-        const en = (entry.end || "").slice(11, 16);
+        const timing = formatTimelineTiming(entry);
         const noteEsc = (entry.note || "-").replace(/\|/g, "\\|");
         const pomo = entry.pomodoro ? "🍅" : "";
         lines.push(
-          `| ${entry.date || ""} | ${st}~${en} | ${cat.emoji} ${cat.label} | ${formatDuration(entry.duration_sec || 0)} | ${noteEsc} | ${pomo} |`
+          `| ${entry.date || ""} | ${timing.start} | ${timing.end} | ${cat.emoji} ${cat.label} | ${timing.elapsed} | ${timing.recorded} | ${noteEsc} | ${pomo} |`
         );
       }
     }
@@ -643,6 +670,7 @@
     normalizeHHMM,
     formatDuration,
     formatClock,
+    formatTimelineTiming,
     computeStats,
     renderMarkdown,
     renderSvgDonut,

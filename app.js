@@ -738,18 +738,19 @@
     );
     $("entryCount").textContent = `${entries.length}건`;
     if (entries.length === 0) {
-      $("entryTbody").innerHTML = `<tr><td colspan="7" class="empty">아직 기록된 활동이 없습니다.</td></tr>`;
+      $("entryTbody").innerHTML = `<tr><td colspan="9" class="empty">아직 기록된 활동이 없습니다.</td></tr>`;
     } else {
       $("entryTbody").innerHTML = entries
         .map((e) => {
           const c = cfg.CATEGORY_MAP[e.category] || cfg.CATEGORY_MAP.other;
-          const st = (e.start || "").slice(11, 16);
-          const en = (e.end || "").slice(11, 16);
+          const timing = S.formatTimelineTiming(e);
           return `<tr>
             <td>${S.escHtml(e.date)}</td>
-            <td>${S.escHtml(st)} ~ ${S.escHtml(en)}</td>
+            <td>${S.escHtml(timing.start)}</td>
+            <td>${S.escHtml(timing.end)}</td>
             <td><span class="badge" style="background:${S.escHtml(c.color)}20;color:${S.escHtml(c.color)}">${S.escHtml(c.emoji)} ${S.escHtml(c.label)}</span></td>
-            <td>${S.formatDuration(e.duration_sec)}</td>
+            <td>${timing.elapsed}</td>
+            <td>${timing.recorded}</td>
             <td class="entry-note">${S.escHtml(e.note || "-")}</td>
             <td>${e.pomodoro ? "🍅" : ""}</td>
             <td>
@@ -769,12 +770,7 @@
 
   async function commitCurrentEntry(elapsedSec, pomodoro) {
     const endDt = new Date();
-    const dur = Math.max(cfg.MIN_SESSION_SECONDS, Math.round(elapsedSec));
-    let startDt = state.timer.sessionStartMs
-      ? new Date(state.timer.sessionStartMs)
-      : new Date(endDt.getTime() - dur * 1000);
-    const adjustedStart = new Date(endDt.getTime() - dur * 1000);
-    if (adjustedStart > startDt) startDt = adjustedStart;
+    const startMs = state.timer.sessionStartMs ?? endDt.getTime() - elapsedSec * 1000;
 
     const catToSave =
       state.timer.mode === "pomodoro" && state.timer.phase === "break"
@@ -782,7 +778,7 @@
         : state.timer.category;
 
     const { weekData } = await withSync("활동 저장", () =>
-      store.addEntry(catToSave, startDt, endDt, state.timer.note, pomodoro)
+      store.addEntry(catToSave, new Date(startMs), endDt, state.timer.note, pomodoro, elapsedSec)
     );
     if (weekData.week_id === state.selectedWeek) {
       state.weekData = weekData;

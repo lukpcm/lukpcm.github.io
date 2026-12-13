@@ -542,19 +542,21 @@
       return weekData;
     }
 
-    async addEntry(category, startDt, endDt, note = "", pomodoro = false) {
+    async addEntry(category, startDt, endDt, note = "", pomodoro = false, activeSec) {
       const cfg = global.TRACKER_CONFIG;
       const catId = cfg.CATEGORY_MAP[category] ? category : "other";
       const wid = global.TrackerStats.getWeekId(startDt);
-      const durationSec = Math.max(
-        cfg.MIN_SESSION_SECONDS,
-        Math.round((endDt.getTime() - startDt.getTime()) / 1000)
-      );
+      const startSec = startDt.getTime() / 1000;
+      const endSec = endDt.getTime() / 1000;
+      const elapsedSec = Math.max(0, Math.floor(endSec) - Math.floor(startSec));
+      const pausedSec = activeSec === undefined ? 0 : Math.max(0, Math.round(endSec - startSec - activeSec));
+      const durationSec = Math.min(elapsedSec, Math.max(cfg.MIN_SESSION_SECONDS, elapsedSec - pausedSec));
       const entry = {
         id: shortId(),
         date: global.TrackerStats.formatLocalDate(startDt),
         start: global.TrackerStats.formatLocalIso(startDt),
         end: global.TrackerStats.formatLocalIso(endDt),
+        elapsed_sec: elapsedSec,
         duration_sec: durationSec,
         category: catId,
         note: String(note || "").trim(),
@@ -585,14 +587,18 @@
           if (stats.formatLocalIso(startDate) !== start || stats.formatLocalIso(endDate) !== end) {
             throw new Error("시작과 종료 날짜 및 시각을 확인하세요.");
           }
-          const durationSec = (endDate - startDate) / 1000;
-          if (durationSec <= 0) throw new Error("종료 시각은 시작 시각보다 늦어야 합니다.");
+          const elapsedSec = (endDate - startDate) / 1000;
+          if (elapsedSec <= 0) throw new Error("종료 시각은 시작 시각보다 늦어야 합니다.");
           if (stats.getWeekId(startDate) !== weekId) throw new Error("시작 시각은 선택한 주차에 있어야 합니다.");
 
+          const hasElapsed = Number.isFinite(entry.elapsed_sec);
+          const pausedSec = hasElapsed ? Math.max(0, entry.elapsed_sec - entry.duration_sec) : 0;
+          if (elapsedSec <= pausedSec) throw new Error("전체 경과 시간은 기존 일시정지 시간보다 길어야 합니다.");
           entry.date = stats.formatLocalDate(startDate);
           entry.start = start;
           entry.end = end;
-          entry.duration_sec = durationSec;
+          if (hasElapsed) entry.elapsed_sec = elapsedSec;
+          entry.duration_sec = elapsedSec - pausedSec;
         }
 
         if (changes.category !== undefined) {
