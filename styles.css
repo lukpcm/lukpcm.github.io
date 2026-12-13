@@ -1064,17 +1064,24 @@ html[data-theme="dark"] .live-badge.paused {
   }
 }
 
+@media (max-width: 359px) {
+  .category-share-card {
+    padding-inline: 7px;
+  }
+}
+
 .donut-wrap {
+  container-type: inline-size;
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 14px;
-  flex-wrap: wrap;
+  gap: clamp(6px, 2.5%, 14px);
+  overflow-x: auto;
 }
 
 .donut-chart {
-  flex: 0 0 clamp(128px, 42%, 162px);
-  max-width: 100%;
+  container-type: inline-size;
+  flex: 0 1 162px;
+  min-width: clamp(74px, 29cqi, 86px);
 }
 
 .donut-svg {
@@ -1094,10 +1101,18 @@ html[data-theme="dark"] .live-badge.paused {
   fill: var(--svg-text);
 }
 
+@container (max-width: 112px) {
+  .donut-sub {
+    font-size: 16px;
+  }
+
+  .donut-total {
+    font-size: 19px;
+  }
+}
+
 .legend {
-  flex: 1 1 max-content;
-  min-width: 0;
-  overflow-x: auto;
+  flex: 1 0 max-content;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -1106,14 +1121,15 @@ html[data-theme="dark"] .live-badge.paused {
 .legend-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: clamp(4px, 1.75cqi, 8px);
   font-size: 0.84rem;
+  font-size: clamp(0.75rem, 4.25cqi, 0.84rem);
   white-space: nowrap;
 }
 
 .dot {
-  width: 10px;
-  height: 10px;
+  width: clamp(7px, 3cqi, 10px);
+  aspect-ratio: 1;
   border-radius: 50%;
   flex-shrink: 0;
 }
