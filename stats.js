@@ -115,21 +115,28 @@
       const time = timestamp.slice(11, 19);
       return date === entry.date ? time : `${date.slice(5)} ${time}`;
     };
-    const hasElapsed = Number.isFinite(entry.elapsed_sec);
     const activeSec = Math.max(0, Number(entry.duration_sec) || 0);
+    const estimated = !Number.isFinite(entry.elapsed_sec);
+    let elapsedSec = entry.elapsed_sec;
+    if (estimated) {
+      const start = parseLocalIsoMs(entry.start);
+      const end = parseLocalIsoMs(entry.end);
+      const savedSpan = start !== null && end !== null ? (end - start) / 1000 : 0;
+      elapsedSec = Math.max(activeSec, savedSpan);
+    }
+    const prefix = estimated ? "약 " : "";
     const isFocus = global.TRACKER_CONFIG.CATEGORY_MAP[entry.category]?.is_focus;
     let recorded = formatClock(activeSec, true);
     if (isFocus) {
-      const elapsedSec = entry.elapsed_sec;
-      const percent = hasElapsed && elapsedSec > 0
-        ? `${Math.round(Math.min(1, activeSec / elapsedSec) * 1000) / 10}%`
+      const percent = elapsedSec > 0
+        ? `${prefix}${Math.round(Math.min(1, activeSec / elapsedSec) * 1000) / 10}%`
         : "—";
       recorded += ` (${percent})`;
     }
     return {
       start: displayTime(entry.start),
       end: displayTime(entry.end),
-      elapsed: hasElapsed ? formatClock(entry.elapsed_sec, true) : "—",
+      elapsed: !estimated || elapsedSec > 0 ? `${prefix}${formatClock(elapsedSec, true)}` : "—",
       recorded,
     };
   }
