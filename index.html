@@ -138,10 +138,10 @@
         <div class="card">
           <div class="timer-top">
             <div class="seg-tabs" id="timerModeTabs">
-              <button type="button" class="seg-btn active" data-timer-mode="pomodoro">🍅 뽀모도로</button>
-              <button type="button" class="seg-btn" data-timer-mode="stopwatch">⏱️ 스톱워치</button>
+              <button type="button" class="seg-btn" data-timer-mode="pomodoro">🍅 뽀모도로</button>
+              <button type="button" class="seg-btn active" data-timer-mode="stopwatch">⏱️ 스톱워치</button>
             </div>
-            <div class="pomo-inputs" id="pomoInputs">
+            <div class="pomo-inputs hidden" id="pomoInputs">
               <span>집중</span>
               <input type="number" id="focusMinInput" min="1" max="180" value="45" />
               <span>휴식</span>
@@ -154,7 +154,7 @@
             <span class="timer-rest-clock hidden" id="timerAutoRestClock"></span>
             <div class="timer-next-phase hidden" id="timerNextPhase"></div>
           </div>
-          <div class="pomo-dial-wrap" id="pomoDialWrap">
+          <div class="pomo-dial-wrap stopwatch-mode" id="pomoDialWrap">
             <svg viewBox="0 0 220 220" class="pomo-dial-svg" id="pomoDialSvg" aria-hidden="true">
               <circle class="pomo-dial-face" cx="110" cy="110" r="86" />
               <path id="pomoDialPie" class="pomo-dial-pie" d="" />
@@ -164,7 +164,7 @@
               <circle id="pomoDialKnob" class="pomo-dial-knob" cx="110" cy="24" r="6.5" />
             </svg>
             <div class="pomo-dial-center">
-              <div class="timer-clock" id="timerClock">45:00</div>
+              <div class="timer-clock" id="timerClock">00:00:00</div>
               <div class="pomo-dial-sub" id="timerDialSub">45분 집중</div>
             </div>
           </div>
@@ -407,9 +407,9 @@
     </div>
   </div>
 
-  <script src="config.js"></script>
+  <script src="config.js?v=category-order"></script>
   <script src="stats.js?v=timeline-minutes"></script>
   <script src="github_store.js?v=pause-elapsed"></script>
-  <script src="app.js?v=dashboard-legend"></script>
+  <script src="app.js?v=stopwatch-default"></script>
 </body>
 </html>

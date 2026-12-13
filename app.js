@@ -26,14 +26,14 @@
     timer: {
       active: false,
       paused: false,
-      mode: "pomodoro",
+      mode: "stopwatch",
       phase: "focus",
       category: cfg.CATEGORIES[0].id,
       note: "",
       startedAtTs: null,
       pausedAtMs: null,
       accumulatedSec: 0,
-      targetSec: cfg.DEFAULT_POMODORO_FOCUS_MIN * 60,
+      targetSec: 0,
       sessionStartMs: null,
     },
     statusOverride: null,
@@ -373,8 +373,8 @@
     if (!live) return;
     state.timer.active = Boolean(live.active);
     state.timer.paused = Boolean(live.paused);
-    state.timer.mode = live.mode === "stopwatch" ? "stopwatch" : "pomodoro";
-    state.timer.phase = live.phase === "break" ? "break" : "focus";
+    state.timer.mode = state.timer.active && live.mode !== "stopwatch" ? "pomodoro" : "stopwatch";
+    state.timer.phase = state.timer.mode === "pomodoro" && live.phase === "break" ? "break" : "focus";
     if (cfg.CATEGORY_MAP[live.category]) {
       state.timer.category = live.category;
     }
@@ -382,23 +382,20 @@
     state.timer.startedAtTs = live.started_at_ts || null;
     state.timer.pausedAtMs = state.timer.paused && Number.isFinite(live.paused_at_ms) ? live.paused_at_ms : null;
     state.timer.accumulatedSec = Number(live.accumulated_sec || 0);
-    if (state.timer.active) {
-      state.timer.targetSec =
-        Number(live.target_sec) || safeIntInput("focusMinInput", cfg.DEFAULT_POMODORO_FOCUS_MIN) * 60;
-    } else if (state.timer.mode === "pomodoro") {
-      state.timer.targetSec =
-        state.timer.phase === "break"
-          ? safeIntInput("breakMinInput", cfg.DEFAULT_POMODORO_BREAK_MIN) * 60
-          : safeIntInput("focusMinInput", cfg.DEFAULT_POMODORO_FOCUS_MIN) * 60;
-    } else {
-      state.timer.targetSec = 0;
-    }
+    state.timer.targetSec = state.timer.mode === "pomodoro"
+      ? Number(live.target_sec) || safeIntInput("focusMinInput", cfg.DEFAULT_POMODORO_FOCUS_MIN) * 60
+      : 0;
     state.timer.sessionStartMs = live.session_start_ms || null;
 
     $("noteInput").value = state.timer.note;
+    syncTimerModeControls();
+  }
+
+  function syncTimerModeControls() {
     document.querySelectorAll("[data-timer-mode]").forEach((btn) => {
       btn.classList.toggle("active", btn.getAttribute("data-timer-mode") === state.timer.mode);
     });
+    $("pomoInputs").classList.toggle("hidden", state.timer.mode !== "pomodoro");
   }
 
   function buildCategoryButtons() {
@@ -1239,9 +1236,7 @@
         state.timer.mode === "pomodoro"
           ? safeIntInput("focusMinInput", cfg.DEFAULT_POMODORO_FOCUS_MIN) * 60
           : 0;
-      document.querySelectorAll("[data-timer-mode]").forEach((el) => el.classList.remove("active"));
-      btn.classList.add("active");
-      $("pomoInputs").classList.toggle("hidden", state.timer.mode !== "pomodoro");
+      syncTimerModeControls();
       updateTimerDisplay();
     });
 
