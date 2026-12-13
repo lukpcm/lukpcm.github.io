@@ -30,6 +30,7 @@
       category: cfg.CATEGORIES[0].id,
       note: "",
       startedAtTs: null,
+      pausedAtMs: null,
       accumulatedSec: 0,
       targetSec: cfg.DEFAULT_POMODORO_FOCUS_MIN * 60,
       sessionStartMs: null,
@@ -336,10 +337,10 @@
     }
   }
 
-  function currentElapsedSec() {
+  function currentElapsedSec(nowMs = Date.now()) {
     let elapsed = Number(state.timer.accumulatedSec || 0);
     if (state.timer.active && !state.timer.paused && state.timer.startedAtTs) {
-      elapsed += Math.max(0, Date.now() / 1000 - Number(state.timer.startedAtTs));
+      elapsed += Math.max(0, nowMs / 1000 - Number(state.timer.startedAtTs));
     }
     return elapsed;
   }
@@ -360,6 +361,7 @@
       phase: t.phase,
       note: t.note,
       started_at_ts: t.startedAtTs,
+      paused_at_ms: t.pausedAtMs,
       accumulated_sec: Number(t.accumulatedSec.toFixed(2)),
       target_sec: t.targetSec,
       session_start_ms: t.sessionStartMs,
@@ -377,6 +379,7 @@
     }
     state.timer.note = live.note || "";
     state.timer.startedAtTs = live.started_at_ts || null;
+    state.timer.pausedAtMs = state.timer.paused && Number.isFinite(live.paused_at_ms) ? live.paused_at_ms : null;
     state.timer.accumulatedSec = Number(live.accumulated_sec || 0);
     if (state.timer.active) {
       state.timer.targetSec =
@@ -480,6 +483,14 @@
         phaseLbl.textContent = `대기 중 · ${cat.emoji} ${cat.label}`;
         phaseLbl.style.color = "#4f46e5";
       }
+    }
+  }
+
+  function updatePauseClock() {
+    const { active, paused, pausedAtMs } = state.timer;
+    $("timerPauseElapsed").classList.toggle("hidden", !active || !paused);
+    if (active && paused) {
+      $("timerPauseClock").textContent = pausedAtMs === null ? "—" : S.formatClock((Date.now() - pausedAtMs) / 1000, true);
     }
   }
 
@@ -763,6 +774,7 @@
 
     refreshCategoryButtons();
     updateTimerDisplay();
+    updatePauseClock();
     updateLiveBanner();
     syncFocusNoise();
   }
@@ -793,6 +805,7 @@
     t.paused = false;
     t.accumulatedSec = 0;
     t.startedAtTs = null;
+    t.pausedAtMs = null;
     t.sessionStartMs = null;
     if (t.mode === "pomodoro") {
       t.targetSec =
@@ -827,12 +840,14 @@
     unlockAudio();
     state.statusOverride = null;
     const t = state.timer;
+    const nowMs = Date.now();
     if (!t.active) {
       t.active = true;
       t.paused = false;
       t.accumulatedSec = 0;
-      t.sessionStartMs = Date.now();
-      t.startedAtTs = Date.now() / 1000;
+      t.sessionStartMs = nowMs;
+      t.startedAtTs = nowMs / 1000;
+      t.pausedAtMs = null;
       if (t.mode === "pomodoro") {
         t.targetSec =
           t.phase === "break"
@@ -842,11 +857,13 @@
         t.targetSec = 0;
       }
     } else if (!t.paused) {
-      t.accumulatedSec = currentElapsedSec();
+      t.accumulatedSec = currentElapsedSec(nowMs);
       t.startedAtTs = null;
+      t.pausedAtMs = nowMs;
       t.paused = true;
     } else {
-      t.startedAtTs = Date.now() / 1000;
+      t.startedAtTs = nowMs / 1000;
+      t.pausedAtMs = null;
       t.paused = false;
     }
     renderAll();
@@ -1418,6 +1435,7 @@
         updateTimerDisplay();
         updateLiveBanner();
       } else {
+        if (state.timer.active && state.timer.paused) updatePauseClock();
         const ts = state.stats ? state.stats.today_stats : null;
         if (ts && ts.clock_in && !ts.clock_out) {
           updateLiveBanner();

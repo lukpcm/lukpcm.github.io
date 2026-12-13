@@ -46,6 +46,7 @@
       phase: "focus",
       note: "",
       started_at_ts: null,
+      paused_at_ms: null,
       accumulated_sec: 0,
       target_sec: cfg.DEFAULT_POMODORO_FOCUS_MIN * 60,
       updated_at: global.TrackerStats.formatLocalIso(new Date()),

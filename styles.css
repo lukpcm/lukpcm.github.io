@@ -731,6 +731,14 @@ html[data-theme="dark"] .mode-badge.remote {
   line-height: 1.15;
 }
 
+.timer-pause-elapsed {
+  margin: 0 0 10px;
+  color: var(--text-sub);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
 .cat-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

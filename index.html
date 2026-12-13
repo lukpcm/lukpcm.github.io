@@ -23,7 +23,7 @@
       } catch (_e) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=focus-noise-volume" />
+  <link rel="stylesheet" href="styles.css?v=pause-elapsed" />
 </head>
 <body>
   <!-- Setup / Login Screen -->
@@ -163,6 +163,9 @@
               <div class="timer-clock" id="timerClock">45:00</div>
               <div class="pomo-dial-sub" id="timerDialSub">45분 집중</div>
             </div>
+          </div>
+          <div class="timer-pause-elapsed hidden" id="timerPauseElapsed">
+            일시정지 경과 <span id="timerPauseClock">00:00:00</span>
           </div>
 
           <div class="cat-grid" id="catGrid"></div>
@@ -417,7 +420,7 @@
 
   <script src="config.js"></script>
   <script src="stats.js?v=timeline-minutes"></script>
-  <script src="github_store.js?v=timeline-timing"></script>
-  <script src="app.js?v=timeline-minutes"></script>
+  <script src="github_store.js?v=pause-elapsed"></script>
+  <script src="app.js?v=pause-elapsed"></script>
 </body>
 </html>
