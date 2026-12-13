@@ -23,7 +23,7 @@
       } catch (_e) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=dashboard-clock-align" />
+  <link rel="stylesheet" href="styles.css?v=dashboard-legend" />
 </head>
 <body>
   <!-- Setup / Login Screen -->
@@ -284,7 +284,7 @@
               </div>
             </div>
             <div class="donut-wrap">
-              <div id="donutBox"></div>
+              <div class="donut-chart" id="donutBox"></div>
               <div class="legend" id="legendBox"></div>
             </div>
           </div>
@@ -300,21 +300,6 @@
               <span class="muted" id="weekTotalText">주간 합산 0m</span>
             </div>
             <div id="barsBox"></div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-head">
-            <h2>🏢 출근 vs 🏡 재택 비교 (합산 및 구분)</h2>
-            <span class="muted" id="weekMeta"></span>
-          </div>
-          <div class="table-scroll">
-            <table>
-              <thead>
-                <tr><th>구분</th><th>일수</th><th>재실</th><th>🎯 집중 (비중)</th><th>🍽️ 식사</th><th>🗣️ 토론</th><th>☕ 휴식</th><th>🍅</th></tr>
-              </thead>
-              <tbody id="modeTbody"></tbody>
-            </table>
           </div>
         </div>
 
@@ -425,6 +410,6 @@
   <script src="config.js"></script>
   <script src="stats.js?v=timeline-minutes"></script>
   <script src="github_store.js?v=pause-elapsed"></script>
-  <script src="app.js?v=rest-warning"></script>
+  <script src="app.js?v=dashboard-legend"></script>
 </body>
 </html>

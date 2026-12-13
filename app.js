@@ -706,30 +706,6 @@
     });
     $("barsBox").innerHTML = S.renderSvgDailyBars(barsDaily, cfg.CATEGORIES);
 
-    // Work mode comparison table
-    $("weekMeta").textContent = `${state.weekData.week_id} (${state.weekData.start_date} ~ ${state.weekData.end_date})`;
-    $("modeTbody").innerHTML = [
-      ["all", "📊 전체 합산"],
-      ["office", "🏢 출근"],
-      ["remote", "🏡 재택"],
-    ]
-      .map(([key, label]) => {
-        const b = wmb[key];
-        const bc = b.categories;
-        const cls = state.workModeFilter === key ? ' class="today-row"' : "";
-        return `<tr${cls}>
-          <td><strong>${label}</strong></td>
-          <td>${b.days}일</td>
-          <td>${b.desk_sec ? S.formatDuration(b.desk_sec) : "-"}</td>
-          <td><strong>${S.formatDuration(bc.focus || 0)}</strong> (${b.focus_ratio}%)</td>
-          <td>${S.formatDuration(bc.meal || 0)}</td>
-          <td>${S.formatDuration(bc.distraction || 0)}</td>
-          <td>${S.formatDuration(bc.break || 0)}</td>
-          <td>${b.pomodoros}</td>
-        </tr>`;
-      })
-      .join("");
-
     // Daily table
     const visibleDays = stats.daily.filter((d) => {
       if (state.workModeFilter === "all") return true;

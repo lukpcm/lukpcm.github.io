@@ -1067,14 +1067,20 @@ html[data-theme="dark"] .live-badge.paused {
 .donut-wrap {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 14px;
   flex-wrap: wrap;
 }
 
+.donut-chart {
+  flex: 0 0 clamp(128px, 42%, 162px);
+  max-width: 100%;
+}
+
 .donut-svg {
-  width: 162px;
-  height: 162px;
-  flex-shrink: 0;
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 .donut-sub {
@@ -1089,8 +1095,9 @@ html[data-theme="dark"] .live-badge.paused {
 }
 
 .legend {
-  flex: 1;
-  min-width: 140px;
+  flex: 1 1 max-content;
+  min-width: 0;
+  overflow-x: auto;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -1101,6 +1108,7 @@ html[data-theme="dark"] .live-badge.paused {
   align-items: center;
   gap: 8px;
   font-size: 0.84rem;
+  white-space: nowrap;
 }
 
 .dot {
@@ -1111,12 +1119,14 @@ html[data-theme="dark"] .live-badge.paused {
 }
 
 .legend-name {
-  flex: 1;
+  flex-shrink: 0;
 }
 
 .legend-val {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+  margin-inline-start: auto;
+  text-align: right;
 }
 
 .bars-svg {
