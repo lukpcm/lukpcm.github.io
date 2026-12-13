@@ -112,7 +112,7 @@
     const displayTime = (timestamp) => {
       if (!timestamp) return "—";
       const date = timestamp.slice(0, 10);
-      const time = timestamp.slice(11, 19);
+      const time = timestamp.slice(11, 16);
       return date === entry.date ? time : `${date.slice(5)} ${time}`;
     };
     const activeSec = Math.max(0, Number(entry.duration_sec) || 0);
@@ -135,7 +135,6 @@
     return {
       start: displayTime(entry.start),
       end: displayTime(entry.end),
-      elapsed: !estimated || elapsedSec > 0 ? formatClock(elapsedSec, true) : "—",
       recorded,
     };
   }
@@ -573,15 +572,15 @@
       "",
       "## 📋 상세 타임라인",
       "",
-      "| 날짜 | 시작 | 종료 | 카테고리 | 전체 경과 | 기록 시간 (집중률) | 메모 | 🍅 |",
-      "| --- | --- | --- | --- | ---: | ---: | --- | :---: |"
+      "| 날짜 | 시작 | 종료 | 카테고리 | 기록 시간 (집중률) | 메모 | 🍅 |",
+      "| --- | --- | --- | --- | ---: | --- | :---: |"
     );
 
     const entries = [...(weekData.entries || [])].sort((a, b) =>
       (b.start || "").localeCompare(a.start || "")
     );
     if (entries.length === 0) {
-      lines.push("| - | - | - | - | - | - | 기록된 활동이 없습니다 | - |");
+      lines.push("| - | - | - | - | - | 기록된 활동이 없습니다 | - |");
     } else {
       for (const entry of entries) {
         const cat = cfg.CATEGORY_MAP[entry.category] || cfg.CATEGORY_MAP.other;
@@ -589,7 +588,7 @@
         const noteEsc = (entry.note || "-").replace(/\|/g, "\\|");
         const pomo = entry.pomodoro ? "🍅" : "";
         lines.push(
-          `| ${entry.date || ""} | ${timing.start} | ${timing.end} | ${cat.emoji} ${cat.label} | ${timing.elapsed} | ${timing.recorded} | ${noteEsc} | ${pomo} |`
+          `| ${entry.date || ""} | ${timing.start} | ${timing.end} | ${cat.emoji} ${cat.label} | ${timing.recorded} | ${noteEsc} | ${pomo} |`
         );
       }
     }

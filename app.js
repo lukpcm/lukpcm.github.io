@@ -738,7 +738,7 @@
     );
     $("entryCount").textContent = `${entries.length}건`;
     if (entries.length === 0) {
-      $("entryTbody").innerHTML = `<tr><td colspan="9" class="empty">아직 기록된 활동이 없습니다.</td></tr>`;
+      $("entryTbody").innerHTML = `<tr><td colspan="8" class="empty">아직 기록된 활동이 없습니다.</td></tr>`;
     } else {
       $("entryTbody").innerHTML = entries
         .map((e) => {
@@ -749,7 +749,6 @@
             <td>${S.escHtml(timing.start)}</td>
             <td>${S.escHtml(timing.end)}</td>
             <td><span class="badge" style="background:${S.escHtml(c.color)}20;color:${S.escHtml(c.color)}">${S.escHtml(c.emoji)} ${S.escHtml(c.label)}</span></td>
-            <td>${timing.elapsed}</td>
             <td>${timing.recorded}</td>
             <td class="entry-note">${S.escHtml(e.note || "-")}</td>
             <td>${e.pomodoro ? "🍅" : ""}</td>
