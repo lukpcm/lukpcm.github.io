@@ -756,17 +756,22 @@ html[data-theme="dark"] .mode-badge.remote {
 }
 
 .elapsed-warning {
-  color: var(--elapsed-alert);
+  color: #fff;
+  background: #b91c1c;
+  border-radius: 4px;
+  box-shadow: 0 0 0 2px var(--elapsed-alert);
+  font-weight: 800;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .elapsed-warning {
-    animation: elapsed-warning-pulse 1.6s ease-in-out infinite;
+    animation: elapsed-warning-pulse 1s steps(1, end) infinite;
   }
 }
 
 @keyframes elapsed-warning-pulse {
-  50% { opacity: 0.72; }
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.24; }
 }
 
 .cat-grid {
