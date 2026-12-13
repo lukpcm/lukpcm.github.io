@@ -415,21 +415,27 @@
     });
   }
 
-  function updateTimerDisplay() {
+  function getAutoRestClock() {
+    const today = state.stats?.today_stats;
+    if (state.timer.active || !today?.clock_in || today.clock_out) return null;
+    const elapsed = today.idle_since_ts == null ? 0 : Date.now() / 1000 - today.idle_since_ts;
+    return S.formatClock(elapsed, true);
+  }
+
+  function updateTimerDisplay(autoRestClock = getAutoRestClock()) {
     const t = state.timer;
     const cat = cfg.CATEGORY_MAP[t.category] || cfg.CATEGORIES[0];
     const elapsed = currentElapsedSec();
-    const ts = state.stats ? state.stats.today_stats : null;
-    const isWorkingIdle = Boolean(ts && ts.clock_in && !ts.clock_out);
 
     const isBreak = t.mode === "pomodoro" && t.phase === "break";
+    const showPomoDial = t.mode === "pomodoro" && autoRestClock === null;
     const dialColor = isBreak ? "#10b981" : cat.color;
     const dialWrap = $("pomoDialWrap");
     if (dialWrap) {
-      dialWrap.classList.toggle("stopwatch-mode", t.mode !== "pomodoro");
+      dialWrap.classList.toggle("stopwatch-mode", !showPomoDial);
     }
 
-    if (t.mode === "pomodoro") {
+    if (showPomoDial) {
       const remain = t.active ? Math.max(0, t.targetSec - elapsed) : t.targetSec;
       $("timerClock").textContent = S.formatClock(remain, remain >= 3600);
       const frac = t.targetSec > 0 ? remain / t.targetSec : 1;
@@ -438,7 +444,7 @@
         : `${Math.max(1, Math.round(t.targetSec / 60))}분 ${isBreak ? "휴식" : "집중"}`;
       updatePomoDial(frac, dialColor, subText, true);
     } else {
-      $("timerClock").textContent = S.formatClock(elapsed, true);
+      $("timerClock").textContent = autoRestClock ?? S.formatClock(elapsed, true);
     }
 
     const startBtn = $("btnStartPause");
@@ -467,14 +473,15 @@
     } else {
       startBtn.textContent = "▶ 시작";
       startBtn.className = "btn primary";
-      if (state.statusOverride) {
+      if (autoRestClock !== null) {
+        const next = isBreak ? "☕ 휴식" : `${cat.emoji} ${cat.label}`;
+        phaseLbl.textContent = `자동 ☕ 휴식 중 · 다음: ${next}`;
+        phaseLbl.style.color = "#10b981";
+      } else if (state.statusOverride) {
         phaseLbl.textContent = state.statusOverride;
         phaseLbl.style.color = "#10b981";
       } else if (t.mode === "pomodoro" && t.phase === "break") {
         phaseLbl.textContent = "대기 중 · ☕ 휴식 준비";
-        phaseLbl.style.color = "#10b981";
-      } else if (isWorkingIdle) {
-        phaseLbl.textContent = `자동 ☕ 휴식 중 · 다음: ${cat.emoji} ${cat.label}`;
         phaseLbl.style.color = "#10b981";
       } else {
         phaseLbl.textContent = `대기 중 · ${cat.emoji} ${cat.label}`;
@@ -483,7 +490,7 @@
     }
   }
 
-  function updateLiveBanner() {
+  function updateLiveBanner(autoRestClock = getAutoRestClock()) {
     if (!state.stats) return;
     const t = state.timer;
     const ts = state.stats.today_stats;
@@ -498,7 +505,7 @@
 
     if (!t.active) {
       progWrap.classList.add("hidden");
-      if (ts.clock_in && !ts.clock_out) {
+      if (autoRestClock !== null) {
         banner.style.borderLeftColor = "#10b981";
         emojiEl.textContent = "☕";
         emojiEl.style.background = "#10b98118";
@@ -506,8 +513,7 @@
         badgeEl.textContent = "자동 휴식 중";
         catLbl.textContent = "☕ 휴식 (출근 후 미기록 자동 반영)";
         noteEl.textContent = `오늘 휴식 합계 ${S.formatDuration(ts.categories.break || 0)}`;
-        const idleElapsed = ts.idle_since_ts ? Math.max(0, Date.now() / 1000 - ts.idle_since_ts) : 0;
-        clockEl.textContent = S.formatClock(idleElapsed, true);
+        clockEl.textContent = autoRestClock;
       } else if (ts.clock_out) {
         banner.style.borderLeftColor = "var(--border-strong)";
         emojiEl.textContent = "🏠";
@@ -560,6 +566,12 @@
       clockEl.textContent = S.formatClock(elapsed, true);
       progWrap.classList.add("hidden");
     }
+  }
+
+  function updateTimerPanels() {
+    const autoRestClock = getAutoRestClock();
+    updateTimerDisplay(autoRestClock);
+    updateLiveBanner(autoRestClock);
   }
 
   function renderAll() {
@@ -762,8 +774,7 @@
     }
 
     refreshCategoryButtons();
-    updateTimerDisplay();
-    updateLiveBanner();
+    updateTimerPanels();
     syncFocusNoise();
   }
 
@@ -1420,14 +1431,14 @@
           await finishTimer(completePomodoroPhase);
           return;
         }
-        updateTimerDisplay();
-        updateLiveBanner();
+        updateTimerPanels();
       } else {
         const ts = state.stats ? state.stats.today_stats : null;
         if (ts && ts.clock_in && !ts.clock_out) {
-          updateLiveBanner();
           if (Date.now() - state.lastSummaryRefreshMs >= 15000) {
             renderAll();
+          } else {
+            updateTimerPanels();
           }
         }
       }
