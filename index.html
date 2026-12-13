@@ -23,7 +23,7 @@
       } catch (_e) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=pause-elapsed" />
+  <link rel="stylesheet" href="styles.css?v=auto-rest-label" />
 </head>
 <body>
   <!-- Setup / Login Screen -->
@@ -149,7 +149,11 @@
             </div>
           </div>
 
-          <div class="timer-phase" id="timerPhaseLabel">대기 중 · 🎯 집중</div>
+          <div class="timer-phase">
+            <span id="timerPhaseLabel">대기 중 · 🎯 집중</span>
+            <span class="timer-rest-clock hidden" id="timerAutoRestClock"></span>
+            <div class="timer-next-phase hidden" id="timerNextPhase"></div>
+          </div>
           <div class="pomo-dial-wrap" id="pomoDialWrap">
             <svg viewBox="0 0 220 220" class="pomo-dial-svg" id="pomoDialSvg" aria-hidden="true">
               <circle class="pomo-dial-face" cx="110" cy="110" r="86" />
@@ -421,6 +425,6 @@
   <script src="config.js"></script>
   <script src="stats.js?v=timeline-minutes"></script>
   <script src="github_store.js?v=pause-elapsed"></script>
-  <script src="app.js?v=pause-elapsed"></script>
+  <script src="app.js?v=auto-rest-label"></script>
 </body>
 </html>

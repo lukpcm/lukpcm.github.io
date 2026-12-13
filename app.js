@@ -446,6 +446,10 @@
 
     const startBtn = $("btnStartPause");
     const phaseLbl = $("timerPhaseLabel");
+    const nextPhase = $("timerNextPhase");
+    const showAutoRest = !t.active && !state.statusOverride && !isBreak && isWorkingIdle;
+    $("timerAutoRestClock").classList.toggle("hidden", !showAutoRest);
+    nextPhase.classList.toggle("hidden", !showAutoRest);
 
     if (t.active) {
       if (t.paused) {
@@ -477,7 +481,8 @@
         phaseLbl.textContent = "대기 중 · ☕ 휴식 준비";
         phaseLbl.style.color = "#10b981";
       } else if (isWorkingIdle) {
-        phaseLbl.textContent = `자동 ☕ 휴식 중 · 다음: ${cat.emoji} ${cat.label}`;
+        phaseLbl.textContent = "자동 ☕ 휴식 중";
+        nextPhase.textContent = `다음: ${cat.emoji} ${cat.label}`;
         phaseLbl.style.color = "#10b981";
       } else {
         phaseLbl.textContent = `대기 중 · ${cat.emoji} ${cat.label}`;
@@ -518,7 +523,9 @@
         catLbl.textContent = "☕ 휴식 (출근 후 미기록 자동 반영)";
         noteEl.textContent = `오늘 휴식 합계 ${S.formatDuration(ts.categories.break || 0)}`;
         const idleElapsed = ts.idle_since_ts ? Math.max(0, Date.now() / 1000 - ts.idle_since_ts) : 0;
-        clockEl.textContent = S.formatClock(idleElapsed, true);
+        const idleClock = S.formatClock(idleElapsed, true);
+        clockEl.textContent = idleClock;
+        $("timerAutoRestClock").textContent = `(${idleClock})`;
       } else if (ts.clock_out) {
         banner.style.borderLeftColor = "var(--border-strong)";
         emojiEl.textContent = "🏠";

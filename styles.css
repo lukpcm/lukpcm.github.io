@@ -629,6 +629,20 @@ html[data-theme="dark"] .mode-badge.remote {
   margin-top: 2px;
 }
 
+.timer-rest-clock,
+.timer-next-phase {
+  color: var(--text-sub);
+  font-size: 0.78rem;
+}
+
+.timer-rest-clock {
+  font-variant-numeric: tabular-nums;
+}
+
+.timer-next-phase {
+  margin-top: 2px;
+}
+
 .pomo-dial-wrap {
   position: relative;
   width: 210px;
