@@ -622,7 +622,7 @@
       failed ? "인접 주차 기록 일부를 불러오지 못했어요." : "";
 
     const rows = S.buildWeeklySchedule(weekId, [state.weekData, ...weeks], now, live);
-    $("scheduleRows").innerHTML = rows.map((row) => {
+    $("scheduleDays").innerHTML = rows.map((row) => {
       const formatTime = (ms) => {
         const date = new Date(ms);
         const prefix = S.formatLocalDate(date) === row.date ? "" : "다음 날 ";
@@ -630,8 +630,8 @@
       };
       const span = row.endMs - row.startMs;
       const segments = row.items.map((item) => {
-        const left = ((item.from - row.startMs) / span) * 100;
-        const width = ((item.to - item.from) / span) * 100;
+        const top = ((item.from - row.startMs) / span) * 100;
+        const height = ((item.to - item.from) / span) * 100;
         const label = item.autoRest ? "☕ 자동 휴식" : `${item.category.emoji} ${item.category.label}`;
         const shownDuration = item.autoRest ? (item.to - item.from) / 1000 : item.duration;
         const durationLabel = !item.autoRest && (item.start < item.from || item.end > item.to) ? "전체 기록 " : "";
@@ -640,10 +640,12 @@
         const time = start === end ? start : `${start}–${end}`;
         const details = `${row.date.slice(5)} · ${time} · ${label} · ${durationLabel}${S.formatDuration(shownDuration)}` +
           (item.note ? `\n${item.note}` : "");
-        return `<button type="button" class="schedule-segment${item.autoRest ? " auto-rest" : ""}" style="--start:${left.toFixed(4)}%;--length:${width.toFixed(4)}%;--lane:${item.lane};--category:${S.escHtml(item.category.color)}" aria-label="${S.escHtml(details)}" title="${S.escHtml(details)}"></button>`;
+        return `<button type="button" class="schedule-segment${item.autoRest ? " auto-rest" : ""}" style="--start:${top.toFixed(4)}%;--length:${height.toFixed(4)}%;--lane:${item.lane};--category:${S.escHtml(item.category.color)}" aria-label="${S.escHtml(details)}" title="${S.escHtml(details)}"></button>`;
       }).join("");
-      return `<div class="schedule-day"><strong>${S.escHtml(row.weekday)}</strong> ${S.escHtml(row.date.slice(5))}</div>
-        <div class="schedule-track" style="--lanes:${row.lanes}">${segments}</div>`;
+      return `<div class="schedule-column">
+        <div class="schedule-day"><strong>${S.escHtml(row.weekday)}</strong><span>${S.escHtml(row.date.slice(5))}</span></div>
+        <div class="schedule-track" style="--lanes:${row.lanes}">${segments}</div>
+      </div>`;
     }).join("");
   }
 
@@ -1368,7 +1370,7 @@
       if (state.stats) renderActivityChart();
     });
 
-    $("scheduleRows").addEventListener("click", (e) => {
+    $("scheduleDays").addEventListener("click", (e) => {
       const segment = e.target.closest(".schedule-segment");
       if (segment) $("scheduleInfo").textContent = segment.title;
     });

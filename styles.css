@@ -1185,20 +1185,23 @@ html[data-theme="dark"] .live-badge.paused {
 }
 
 .schedule-grid {
+  --schedule-height: clamp(23rem, 52vh, 31rem);
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 5px 8px;
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+  align-items: end;
+  column-gap: 6px;
+  margin-bottom: 6px;
 }
 
-.schedule-rows {
-  display: contents;
+.schedule-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: clamp(2px, 0.8vw, 5px);
 }
 
 .schedule-axis {
-  grid-column: 2;
   position: relative;
-  height: 1.2rem;
+  height: var(--schedule-height);
   color: var(--muted);
   font-size: 0.66rem;
   font-variant-numeric: tabular-nums;
@@ -1206,56 +1209,59 @@ html[data-theme="dark"] .live-badge.paused {
 
 .schedule-axis span {
   position: absolute;
-  transform: translateX(-50%);
+  right: 0;
+  top: calc(var(--tick) * 12.5%);
+  transform: translateY(-50%);
 }
 
-.schedule-axis span:first-child { left: 0; transform: none; }
-.schedule-axis span:nth-child(2) { left: 25%; }
-.schedule-axis span:nth-child(3) { left: 50%; }
-.schedule-axis span:nth-child(4) { left: 75%; }
-.schedule-axis span:last-child { right: 0; transform: none; }
-
 .schedule-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: 2.5rem;
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: 0.62rem;
+  line-height: 1.2;
   white-space: nowrap;
 }
 
 .schedule-day strong {
   color: var(--text);
+  font-size: 0.78rem;
 }
 
 .schedule-track {
-  --lane-size: 1.35rem;
+  --lane-width: calc(100% / var(--lanes));
   position: relative;
-  height: calc(var(--lanes) * var(--lane-size));
+  height: var(--schedule-height);
   border-radius: 4px;
-  border-inline-end: 1px solid var(--border);
-  background: repeating-linear-gradient(to right, var(--border) 0 1px, transparent 1px 25%), var(--surface);
+  background: repeating-linear-gradient(to bottom, var(--border) 0 1px, transparent 1px 12.5%), var(--surface);
 }
 
 .schedule-segment {
   position: absolute;
-  left: min(var(--start), calc(100% - 3px));
-  top: calc(var(--lane) * var(--lane-size) + 3px);
-  width: max(3px, var(--length));
-  height: calc(var(--lane-size) - 6px);
+  left: calc(var(--lane) * var(--lane-width) + 1px);
+  top: min(var(--start), calc(100% - 3px));
+  width: max(1px, calc(var(--lane-width) - 2px));
+  height: max(3px, var(--length));
   padding: 0;
   border: 0;
   border-radius: 3px;
   background: var(--category);
   cursor: pointer;
+  z-index: 1;
 }
 
 .schedule-segment.auto-rest {
-  background: repeating-linear-gradient(135deg, var(--category) 0 2px, transparent 2px 5px);
-  border: 1px solid var(--category);
+  z-index: auto;
 }
 
 .schedule-segment:focus-visible,
 .schedule-segment:hover {
   outline: 2px solid var(--text);
-  z-index: 1;
+  z-index: 2;
 }
 
 .table-scroll {
