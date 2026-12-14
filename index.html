@@ -23,7 +23,7 @@
       } catch (_e) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=vertical-schedule" />
+  <link rel="stylesheet" href="styles.css?v=compact-schedule" />
 </head>
 <body>
   <!-- Setup / Login Screen -->
@@ -298,12 +298,12 @@
             </div>
             <div id="barsBox"></div>
             <div id="activitySchedule" class="hidden">
-              <p class="schedule-caption">오전 6시 ~ 다음 날 오전 6시</p>
+              <p class="schedule-caption">오전 7시 ~ 자정</p>
               <div class="schedule-grid">
                 <div class="schedule-axis" aria-hidden="true">
-                  <span style="--tick:0">06:00</span><span style="--tick:1">09:00</span><span style="--tick:2">12:00</span>
-                  <span style="--tick:3">15:00</span><span style="--tick:4">18:00</span><span style="--tick:5">21:00</span>
-                  <span style="--tick:6">00:00</span><span style="--tick:7">03:00</span><span style="--tick:8">06:00</span>
+                  <span style="--tick:0">07:00</span><span style="--tick:2">09:00</span><span style="--tick:5">12:00</span>
+                  <span style="--tick:8">15:00</span><span style="--tick:11">18:00</span><span style="--tick:14">21:00</span>
+                  <span style="--tick:17">24:00</span>
                 </div>
                 <div id="scheduleDays" class="schedule-days"></div>
               </div>
@@ -418,8 +418,8 @@
   </div>
 
   <script src="config.js?v=slate-exercise"></script>
-  <script src="stats.js?v=weekly-schedule"></script>
+  <script src="stats.js?v=compact-schedule"></script>
   <script src="github_store.js?v=combined-discussion-category"></script>
-  <script src="app.js?v=vertical-schedule"></script>
+  <script src="app.js?v=compact-schedule"></script>
 </body>
 </html>

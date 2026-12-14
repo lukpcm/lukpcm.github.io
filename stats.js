@@ -519,9 +519,9 @@
 
     activities.sort((a, b) => a.start - b.start || a.end - b.end);
     return getWeekDates(weekId).map((date, index) => {
-      const start = new Date(`${date}T06:00:00`);
+      const start = new Date(`${date}T07:00:00`);
       const end = new Date(start);
-      end.setDate(end.getDate() + 1);
+      end.setHours(24, 0, 0, 0);
       const startMs = start.getTime();
       const endMs = end.getTime();
       const laneEnds = [];

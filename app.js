@@ -23,7 +23,7 @@
     stats: null,
     donutScope: "today",
     activityView: "bars",
-    scheduleNeighbors: null,
+    schedulePrevious: null,
     timer: {
       active: false,
       paused: false,
@@ -584,19 +584,22 @@
     }
   }
 
-  async function loadScheduleNeighbors(request) {
-    const dates = S.getWeekDates(request.weekId);
-    const previous = new Date(`${dates[0]}T12:00:00`);
-    const next = new Date(`${dates[dates.length - 1]}T12:00:00`);
+  async function loadSchedulePreviousWeek(request, forceRemote = false) {
+    const [sunday] = S.getWeekDates(request.weekId);
+    const previous = new Date(`${sunday}T12:00:00`);
     previous.setDate(previous.getDate() - 1);
-    next.setDate(next.getDate() + 1);
-    const weekIds = [S.getWeekId(previous), S.getWeekId(next)]
-      .filter((weekId) => state.weeks.includes(weekId));
-    const results = await Promise.allSettled(weekIds.map((weekId) => store.loadWeek(weekId, request.forceRemote)));
-    request.weeks = results.filter((result) => result.status === "fulfilled").map((result) => result.value);
-    request.failed = results.some((result) => result.status === "rejected");
+    const weekId = S.getWeekId(previous);
+    if (!state.weeks.includes(weekId)) {
+      request.loading = false;
+      return;
+    }
+    try {
+      request.previousWeek = await store.loadWeek(weekId, forceRemote);
+    } catch {
+      request.failed = true;
+    }
     request.loading = false;
-    if (request === state.scheduleNeighbors && state.weekData?.week_id === request.weekId && state.activityView === "schedule") {
+    if (request === state.schedulePrevious && state.weekData?.week_id === request.weekId && state.activityView === "schedule") {
       renderActivityChart();
     }
   }
@@ -613,21 +616,18 @@
     }
 
     const weekId = state.weekData.week_id;
-    if (state.scheduleNeighbors?.weekId !== weekId) {
-      state.scheduleNeighbors = { weekId, weeks: [], loading: true, forceRemote: false };
-      loadScheduleNeighbors(state.scheduleNeighbors);
+    if (state.schedulePrevious?.weekId !== weekId) {
+      state.schedulePrevious = { weekId, loading: true };
+      loadSchedulePreviousWeek(state.schedulePrevious);
     }
-    const { weeks, loading, failed } = state.scheduleNeighbors;
-    $("scheduleStatus").textContent = loading ? "인접 주차 기록을 불러오는 중…" :
-      failed ? "인접 주차 기록 일부를 불러오지 못했어요." : "";
+    const { previousWeek, loading, failed } = state.schedulePrevious;
+    $("scheduleStatus").textContent = loading ? "이전 주차 기록을 불러오는 중…" :
+      failed ? "이전 주차 기록을 불러오지 못했어요." : "";
 
-    const rows = S.buildWeeklySchedule(weekId, [state.weekData, ...weeks], now, live);
+    const weeks = previousWeek ? [state.weekData, previousWeek] : [state.weekData];
+    const rows = S.buildWeeklySchedule(weekId, weeks, now, live);
     $("scheduleDays").innerHTML = rows.map((row) => {
-      const formatTime = (ms) => {
-        const date = new Date(ms);
-        const prefix = S.formatLocalDate(date) === row.date ? "" : "다음 날 ";
-        return prefix + S.formatLocalHHMM(date);
-      };
+      const formatTime = (ms) => ms === row.endMs ? "24:00" : S.formatLocalHHMM(new Date(ms));
       const span = row.endMs - row.startMs;
       const segments = row.items.map((item) => {
         const top = ((item.from - row.startMs) / span) * 100;
@@ -1072,9 +1072,11 @@
       state.weekData = await store.loadWeek(target, forceRemote);
       $("scheduleInfo").textContent = "";
       if (forceRemote) {
-        state.scheduleNeighbors = { weekId: target, weeks: [], loading: true, forceRemote: true };
-        if (state.activityView === "schedule") loadScheduleNeighbors(state.scheduleNeighbors);
-        else state.scheduleNeighbors = null;
+        state.schedulePrevious = null;
+        if (state.activityView === "schedule") {
+          state.schedulePrevious = { weekId: target, loading: true };
+          loadSchedulePreviousWeek(state.schedulePrevious, true);
+        }
         const remoteLive = await store.fetchLiveStateRemote();
         restoreTimerFromLiveState(remoteLive);
       }
