@@ -627,26 +627,36 @@
   }
 
   function renderSvgDailyBars(daily, categories) {
-    const maxSec = Math.max(3600, ...daily.map((d) => d.total_sec || 0));
+    const maxDaySec = Math.max(3600, ...daily.map((d) => d.total_sec || 0));
+    const tickCount = 4;
+    const tickUnitSec = maxDaySec <= 7200 ? 900 : 3600;
+    const tickStepSec = Math.ceil(maxDaySec / (tickCount * tickUnitSec)) * tickUnitSec;
+    const maxSec = tickStepSec * tickCount;
     const W = 490;
     const H = 190;
+    const left = 50;
+    const right = W - 10;
     const top = 18;
     const bot = 152;
     const ch = bot - top;
-    const bw = 38;
-    const gap = 26;
-    const sx = 34;
+    const dayWidth = (right - left) / Math.max(1, daily.length);
+    const bw = Math.min(38, dayWidth * 0.64);
 
     let svg = "";
-    for (const frac of [0.25, 0.5, 0.75, 1.0]) {
-      const y = bot - ch * frac;
-      svg += `<line x1="24" y1="${y.toFixed(1)}" x2="${W - 10}" y2="${y.toFixed(1)}" stroke="var(--svg-grid)" stroke-dasharray="3 3"/>`;
-      svg += `<text x="20" y="${(y + 3).toFixed(1)}" text-anchor="end" class="axis-label">${escHtml(formatDuration(maxSec * frac))}</text>`;
+    for (let tick = 0; tick <= tickCount; tick += 1) {
+      const y = bot - (ch * tick) / tickCount;
+      const lineStyle = tick === 0
+        ? 'stroke="var(--border-strong)"'
+        : 'stroke="var(--svg-grid)" stroke-dasharray="3 3"';
+      const label = tick === 0 ? "0" : formatDuration(tick * tickStepSec);
+      svg += `<line x1="${left}" y1="${y.toFixed(1)}" x2="${right}" y2="${y.toFixed(1)}" ${lineStyle}/>`;
+      svg += `<text x="${left - 6}" y="${(y + 3).toFixed(1)}" text-anchor="end" class="axis-label">${escHtml(label)}</text>`;
     }
-    svg += `<line x1="24" y1="${bot}" x2="${W - 10}" y2="${bot}" stroke="var(--border-strong)"/>`;
 
     daily.forEach((day, idx) => {
-      const x = sx + idx * (bw + gap);
+      const centerX = left + (idx + 0.5) * dayWidth;
+      const x = (centerX - bw / 2).toFixed(1);
+      const labelX = centerX.toFixed(1);
       let yCur = bot;
       for (const cat of categories) {
         const sec = Number((day.categories || {})[cat.id] || 0);
@@ -656,10 +666,10 @@
         svg += `<rect x="${x}" y="${yCur.toFixed(1)}" width="${bw}" height="${Math.max(1.5, sh).toFixed(1)}" rx="2" fill="${escHtml(cat.color)}"><title>${escHtml(day.date)} (${escHtml(day.weekday)}) ${escHtml(cat.label)}: ${formatDuration(sec)}</title></rect>`;
       }
       if (day.total_sec > 0) {
-        svg += `<text x="${x + bw / 2}" y="${Math.max(12, yCur - 4).toFixed(1)}" text-anchor="middle" class="bar-val">${escHtml(formatDuration(day.total_sec))}</text>`;
+        svg += `<text x="${labelX}" y="${Math.max(12, yCur - 4).toFixed(1)}" text-anchor="middle" class="bar-val">${escHtml(formatDuration(day.total_sec))}</text>`;
       }
-      svg += `<text x="${x + bw / 2}" y="${bot + 16}" text-anchor="middle" class="axis-day">${escHtml(day.weekday)}</text>`;
-      svg += `<text x="${x + bw / 2}" y="${bot + 29}" text-anchor="middle" class="axis-date">${escHtml((day.date || "").slice(5))}</text>`;
+      svg += `<text x="${labelX}" y="${bot + 16}" text-anchor="middle" class="axis-day">${escHtml(day.weekday)}</text>`;
+      svg += `<text x="${labelX}" y="${bot + 29}" text-anchor="middle" class="axis-date">${escHtml((day.date || "").slice(5))}</text>`;
     });
 
     return `<svg viewBox="0 0 ${W} ${H}" class="bars-svg">${svg}</svg>`;
