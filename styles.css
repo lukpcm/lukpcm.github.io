@@ -1156,6 +1156,108 @@ html[data-theme="dark"] .live-badge.paused {
 .axis-date { font-size: 9px; fill: var(--muted); }
 .bar-val { font-size: 10px; font-weight: 600; fill: var(--svg-text); }
 
+.activity-chart-card {
+  min-width: 0;
+}
+
+.activity-chart-card .seg-btn {
+  white-space: nowrap;
+}
+
+.schedule-caption,
+.schedule-info {
+  color: var(--muted);
+  font-size: 0.78rem;
+  margin: 8px 0 0;
+}
+
+.schedule-caption {
+  margin: 0 0 8px;
+}
+
+.schedule-info {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.schedule-info:empty {
+  margin: 0;
+}
+
+.schedule-grid {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 5px 8px;
+}
+
+.schedule-rows {
+  display: contents;
+}
+
+.schedule-axis {
+  grid-column: 2;
+  position: relative;
+  height: 1.2rem;
+  color: var(--muted);
+  font-size: 0.66rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.schedule-axis span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+.schedule-axis span:first-child { left: 0; transform: none; }
+.schedule-axis span:nth-child(2) { left: 25%; }
+.schedule-axis span:nth-child(3) { left: 50%; }
+.schedule-axis span:nth-child(4) { left: 75%; }
+.schedule-axis span:last-child { right: 0; transform: none; }
+
+.schedule-day {
+  color: var(--muted);
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+.schedule-day strong {
+  color: var(--text);
+}
+
+.schedule-track {
+  --lane-size: 1.35rem;
+  position: relative;
+  height: calc(var(--lanes) * var(--lane-size));
+  border-radius: 4px;
+  border-inline-end: 1px solid var(--border);
+  background: repeating-linear-gradient(to right, var(--border) 0 1px, transparent 1px 25%), var(--surface);
+}
+
+.schedule-segment {
+  position: absolute;
+  left: min(var(--start), calc(100% - 3px));
+  top: calc(var(--lane) * var(--lane-size) + 3px);
+  width: max(3px, var(--length));
+  height: calc(var(--lane-size) - 6px);
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: var(--category);
+  cursor: pointer;
+}
+
+.schedule-segment.auto-rest {
+  background: repeating-linear-gradient(135deg, var(--category) 0 2px, transparent 2px 5px);
+  border: 1px solid var(--category);
+}
+
+.schedule-segment:focus-visible,
+.schedule-segment:hover {
+  outline: 2px solid var(--text);
+  z-index: 1;
+}
+
 .table-scroll {
   overflow-x: auto;
   max-height: 360px;

@@ -22,7 +22,8 @@
     weekData: null,
     stats: null,
     donutScope: "today",
-    workModeFilter: "all",
+    activityView: "bars",
+    scheduleNeighbors: null,
     timer: {
       active: false,
       paused: false,
@@ -583,6 +584,69 @@
     }
   }
 
+  async function loadScheduleNeighbors(request) {
+    const dates = S.getWeekDates(request.weekId);
+    const previous = new Date(`${dates[0]}T12:00:00`);
+    const next = new Date(`${dates[dates.length - 1]}T12:00:00`);
+    previous.setDate(previous.getDate() - 1);
+    next.setDate(next.getDate() + 1);
+    const weekIds = [S.getWeekId(previous), S.getWeekId(next)]
+      .filter((weekId) => state.weeks.includes(weekId));
+    const results = await Promise.allSettled(weekIds.map((weekId) => store.loadWeek(weekId, request.forceRemote)));
+    request.weeks = results.filter((result) => result.status === "fulfilled").map((result) => result.value);
+    request.failed = results.some((result) => result.status === "rejected");
+    request.loading = false;
+    if (request === state.scheduleNeighbors && state.weekData?.week_id === request.weekId && state.activityView === "schedule") {
+      renderActivityChart();
+    }
+  }
+
+  function renderActivityChart(now = new Date(), live = liveStatePayload()) {
+    const isSchedule = state.activityView === "schedule";
+    $("barsBox").classList.toggle("hidden", isSchedule);
+    $("weekTotalText").classList.toggle("hidden", isSchedule);
+    $("activitySchedule").classList.toggle("hidden", !isSchedule);
+    if (!isSchedule) {
+      $("weekTotalText").textContent = `주간 합산 ${S.formatDuration(state.stats.weekly.total_sec)}`;
+      $("barsBox").innerHTML = S.renderSvgDailyBars(state.stats.daily, cfg.CATEGORIES);
+      return;
+    }
+
+    const weekId = state.weekData.week_id;
+    if (state.scheduleNeighbors?.weekId !== weekId) {
+      state.scheduleNeighbors = { weekId, weeks: [], loading: true, forceRemote: false };
+      loadScheduleNeighbors(state.scheduleNeighbors);
+    }
+    const { weeks, loading, failed } = state.scheduleNeighbors;
+    $("scheduleStatus").textContent = loading ? "인접 주차 기록을 불러오는 중…" :
+      failed ? "인접 주차 기록 일부를 불러오지 못했어요." : "";
+
+    const rows = S.buildWeeklySchedule(weekId, [state.weekData, ...weeks], now, live);
+    $("scheduleRows").innerHTML = rows.map((row) => {
+      const formatTime = (ms) => {
+        const date = new Date(ms);
+        const prefix = S.formatLocalDate(date) === row.date ? "" : "다음 날 ";
+        return prefix + S.formatLocalHHMM(date);
+      };
+      const span = row.endMs - row.startMs;
+      const segments = row.items.map((item) => {
+        const left = ((item.from - row.startMs) / span) * 100;
+        const width = ((item.to - item.from) / span) * 100;
+        const label = item.autoRest ? "☕ 자동 휴식" : `${item.category.emoji} ${item.category.label}`;
+        const shownDuration = item.autoRest ? (item.to - item.from) / 1000 : item.duration;
+        const durationLabel = !item.autoRest && (item.start < item.from || item.end > item.to) ? "전체 기록 " : "";
+        const start = formatTime(item.from);
+        const end = formatTime(item.to);
+        const time = start === end ? start : `${start}–${end}`;
+        const details = `${row.date.slice(5)} · ${time} · ${label} · ${durationLabel}${S.formatDuration(shownDuration)}` +
+          (item.note ? `\n${item.note}` : "");
+        return `<button type="button" class="schedule-segment${item.autoRest ? " auto-rest" : ""}" style="--start:${left.toFixed(4)}%;--length:${width.toFixed(4)}%;--lane:${item.lane};--category:${S.escHtml(item.category.color)}" aria-label="${S.escHtml(details)}" title="${S.escHtml(details)}"></button>`;
+      }).join("");
+      return `<div class="schedule-day"><strong>${S.escHtml(row.weekday)}</strong> ${S.escHtml(row.date.slice(5))}</div>
+        <div class="schedule-track" style="--lanes:${row.lanes}">${segments}</div>`;
+    }).join("");
+  }
+
   function renderAll() {
     if (!state.weekData) return;
     const nowDt = new Date();
@@ -594,7 +658,6 @@
 
     const ts = stats.today_stats;
     const w = stats.weekly;
-    const wmb = stats.work_mode_breakdown;
 
     // Tracker side
     $("btnEditClockIn").textContent = ts.clock_in || "--:--";
@@ -667,13 +730,7 @@
     // Donut
     let donutTotals = tc;
     let donutLabel = "오늘 총합";
-    if (state.donutScope === "office") {
-      donutTotals = wmb.office.categories;
-      donutLabel = "🏢 출근";
-    } else if (state.donutScope === "remote") {
-      donutTotals = wmb.remote.categories;
-      donutLabel = "🏡 재택";
-    } else if (state.donutScope === "all") {
+    if (state.donutScope === "all") {
       donutTotals = w.categories;
       donutLabel = "주간 합산";
     }
@@ -689,25 +746,11 @@
       </div>`;
     }).join("");
 
-    // Bars & work mode filter
-    const modeBucket = wmb[state.workModeFilter] || w;
-    const modeTitleMap = { all: "주간 합산", office: "🏢 출근 합계", remote: "🏡 재택 합계" };
-    $("weekTotalText").textContent = `${modeTitleMap[state.workModeFilter]} ${S.formatDuration(modeBucket.total_sec)}`;
-
-    const barsDaily = stats.daily.map((d) => {
-      if (state.workModeFilter === "all") return d;
-      const matches = state.workModeFilter === "remote" ? d.remote : !d.remote;
-      return matches ? d : { ...d, categories: {}, total_sec: 0 };
-    });
-    $("barsBox").innerHTML = S.renderSvgDailyBars(barsDaily, cfg.CATEGORIES);
+    renderActivityChart(nowDt, live);
 
     // Daily table
-    const visibleDays = stats.daily.filter((d) => {
-      if (state.workModeFilter === "all") return true;
-      return state.workModeFilter === "remote" ? d.remote : !d.remote;
-    });
     $("dailyTbody").innerHTML =
-      visibleDays
+      stats.daily
         .map((d) => {
           const cls = d.date === todayStr ? ' class="today-row"' : "";
           const dc = d.categories;
@@ -727,7 +770,7 @@
             <td>${d.pomodoros}</td>
           </tr>`;
         })
-        .join("") || `<tr><td colspan="10" class="empty">해당 근무 형태의 기록이 없습니다.</td></tr>`;
+        .join("");
 
     // Timeline table
     const entries = [...(state.weekData.entries || [])].sort((a, b) =>
@@ -1025,7 +1068,11 @@
       sel.value = target;
 
       state.weekData = await store.loadWeek(target, forceRemote);
+      $("scheduleInfo").textContent = "";
       if (forceRemote) {
+        state.scheduleNeighbors = { weekId: target, weeks: [], loading: true, forceRemote: true };
+        if (state.activityView === "schedule") loadScheduleNeighbors(state.scheduleNeighbors);
+        else state.scheduleNeighbors = null;
         const remoteLive = await store.fetchLiveStateRemote();
         restoreTimerFromLiveState(remoteLive);
       }
@@ -1117,6 +1164,7 @@
     // Navbar controls
     $("weekSelect").addEventListener("change", async (e) => {
       state.selectedWeek = e.target.value;
+      $("scheduleInfo").textContent = "";
       await withSync("불러오는 중", async () => {
         state.weekData = await store.loadWeek(state.selectedWeek, store.isGitHubMode());
       });
@@ -1308,13 +1356,21 @@
       renderAll();
     });
 
-    $("modeFilterTabs").addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-mode-filter]");
+    $("activityViewTabs").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-activity-view]");
       if (!btn) return;
-      state.workModeFilter = btn.getAttribute("data-mode-filter");
-      document.querySelectorAll("[data-mode-filter]").forEach((el) => el.classList.remove("active"));
-      btn.classList.add("active");
-      renderAll();
+      state.activityView = btn.dataset.activityView;
+      $("activityViewTabs").querySelectorAll("[data-activity-view]").forEach((button) => {
+        const active = button === btn;
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-pressed", String(active));
+      });
+      if (state.stats) renderActivityChart();
+    });
+
+    $("scheduleRows").addEventListener("click", (e) => {
+      const segment = e.target.closest(".schedule-segment");
+      if (segment) $("scheduleInfo").textContent = segment.title;
     });
 
     $("dailyTbody").addEventListener("click", async (e) => {

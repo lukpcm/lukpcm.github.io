@@ -155,6 +155,15 @@
     return Number.isNaN(dt.getTime()) ? null : dt.getTime();
   }
 
+  function entryInterval(entry) {
+    let start = parseLocalIsoMs(entry.start);
+    let end = parseLocalIsoMs(entry.end);
+    const duration = Math.max(0, Math.round(Number(entry.duration_sec) || 0));
+    if (start !== null && end === null && duration > 0) end = start + duration * 1000;
+    else if (end !== null && start === null && duration > 0) start = end - duration * 1000;
+    return start !== null && end !== null && end > start ? [start, end] : null;
+  }
+
   function parseHHMMToMinutes(hhmm) {
     if (!hhmm || !String(hhmm).includes(":")) return null;
     const parts = String(hhmm).split(":");
@@ -322,12 +331,10 @@
       let latestEntryEndMs = workStartMs;
 
       for (const entry of dayEntries) {
-        let sMs = parseLocalIsoMs(entry.start);
-        let eMs = parseLocalIsoMs(entry.end);
-        const dur = Math.max(0, Math.round(Number(entry.duration_sec) || 0));
-        if (sMs !== null && eMs === null && dur > 0) eMs = sMs + dur * 1000;
-        else if (eMs !== null && sMs === null && dur > 0) sMs = eMs - dur * 1000;
-        if (sMs !== null && eMs !== null && eMs > sMs) {
+        const bounds = entryInterval(entry);
+        if (bounds) {
+          const [sMs, eMs] = bounds;
+          const dur = Math.max(0, Math.round(Number(entry.duration_sec) || 0));
           // Attendance coverage credits the recorded duration to the end of the session.
           const coveredStart = Number.isFinite(entry.elapsed_sec) ? Math.max(sMs, eMs - dur * 1000) : sMs;
           if (coveredStart < eMs) intervals.push([coveredStart, eMs]);
@@ -461,6 +468,75 @@
         open: memos.length - memoDone,
       },
     };
+  }
+
+  function buildWeeklySchedule(weekId, weeks, now, liveState) {
+    const categories = global.TRACKER_CONFIG.CATEGORY_MAP;
+    const entries = weeks.flatMap((week) => week.entries || []);
+    const entriesByDate = new Map();
+    const activities = [];
+    for (const entry of entries) {
+      const dayEntries = entriesByDate.get(entry.date) || [];
+      dayEntries.push(entry);
+      entriesByDate.set(entry.date, dayEntries);
+
+      const bounds = entryInterval(entry);
+      if (!bounds) continue;
+      const [start, end] = bounds;
+      const category = Object.hasOwn(categories, entry.category) ? categories[entry.category] : categories.misc;
+      const duration = entry.duration_sec ?? (end - start) / 1000;
+      activities.push({ start, end, category, duration, note: entry.note || "" });
+    }
+
+    // Missing time between recorded sessions can be located. Pauses inside them cannot.
+    const nowMs = now.getTime();
+    const today = formatLocalDate(now);
+    const occupied = activities.map(({ start, end }) => [start, end]);
+    if (liveState?.active) {
+      const liveStart = liveState.session_start_ms || liveState.started_at_ts * 1000;
+      if (liveStart > 0) occupied.push([liveStart, nowMs]);
+    }
+    const occupiedRanges = mergeIntervals(occupied);
+    const attendanceRanges = weeks.flatMap((week) =>
+      Object.entries(week.attendance || {}).map(([date, day]) =>
+        dayWorkWindow(date, day.clock_in, day.clock_out, today, nowMs, entriesByDate.get(date) || [])
+      ).filter(Boolean)
+    );
+    for (const [start, end] of mergeIntervals(attendanceRanges)) {
+      let cursor = start;
+      for (const [from, to] of occupiedRanges) {
+        if (to <= cursor) continue;
+        if (from >= end) break;
+        if (from > cursor) {
+          activities.push({ start: cursor, end: from, category: categories.break, autoRest: true });
+        }
+        cursor = Math.max(cursor, to);
+      }
+      if (cursor < end) {
+        activities.push({ start: cursor, end, category: categories.break, autoRest: true });
+      }
+    }
+
+    activities.sort((a, b) => a.start - b.start || a.end - b.end);
+    return getWeekDates(weekId).map((date, index) => {
+      const start = new Date(`${date}T06:00:00`);
+      const end = new Date(start);
+      end.setDate(end.getDate() + 1);
+      const startMs = start.getTime();
+      const endMs = end.getTime();
+      const laneEnds = [];
+      const items = [];
+      for (const activity of activities) {
+        const from = Math.max(startMs, activity.start);
+        const to = Math.min(endMs, activity.end);
+        if (to <= from) continue;
+        const available = laneEnds.findIndex((laneEnd) => laneEnd <= from);
+        const lane = available === -1 ? laneEnds.length : available;
+        laneEnds[lane] = to;
+        items.push({ ...activity, from, to, lane });
+      }
+      return { date, weekday: WEEKDAY_KO[index], startMs, endMs, items, lanes: Math.max(1, laneEnds.length) };
+    });
   }
 
   function unicodeBar(pct, width = 12) {
@@ -684,6 +760,7 @@
     formatClock,
     formatTimelineTiming,
     computeStats,
+    buildWeeklySchedule,
     renderMarkdown,
     renderSvgDonut,
     renderSvgDailyBars,

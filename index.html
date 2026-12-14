@@ -23,7 +23,7 @@
       } catch (_e) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=side-by-side-legend" />
+  <link rel="stylesheet" href="styles.css?v=weekly-schedule" />
 </head>
 <body>
   <!-- Setup / Login Screen -->
@@ -279,8 +279,6 @@
               <div class="seg-tabs" id="donutTabs">
                 <button type="button" class="seg-btn active" data-donut-scope="today">오늘</button>
                 <button type="button" class="seg-btn" data-donut-scope="all">전체</button>
-                <button type="button" class="seg-btn" data-donut-scope="office">🏢 출근</button>
-                <button type="button" class="seg-btn" data-donut-scope="remote">🏡 재택</button>
               </div>
             </div>
             <div class="donut-wrap">
@@ -289,17 +287,27 @@
             </div>
           </div>
 
-          <div class="card">
+          <div class="card activity-chart-card">
             <div class="card-head">
               <h2>📈 일별 활동 추이</h2>
-              <div class="seg-tabs" id="modeFilterTabs">
-                <button type="button" class="seg-btn active" data-mode-filter="all">📊 합산</button>
-                <button type="button" class="seg-btn" data-mode-filter="office">🏢 출근</button>
-                <button type="button" class="seg-btn" data-mode-filter="remote">🏡 재택</button>
+              <div class="seg-tabs" id="activityViewTabs" role="group" aria-label="일별 활동 보기">
+                <button type="button" class="seg-btn active" data-activity-view="bars" aria-pressed="true">막대그래프</button>
+                <button type="button" class="seg-btn" data-activity-view="schedule" aria-pressed="false">시간표</button>
               </div>
               <span class="muted" id="weekTotalText">주간 합산 0m</span>
             </div>
             <div id="barsBox"></div>
+            <div id="activitySchedule" class="hidden">
+              <p class="schedule-caption">오전 6시 ~ 다음 날 오전 6시</p>
+              <div class="schedule-grid">
+                <div class="schedule-axis" aria-hidden="true">
+                  <span>06:00</span><span>12:00</span><span>18:00</span><span>00:00</span><span>06:00</span>
+                </div>
+                <div id="scheduleRows" class="schedule-rows"></div>
+              </div>
+              <p id="scheduleStatus" class="schedule-info" role="status"></p>
+              <p id="scheduleInfo" class="schedule-info" aria-live="polite"></p>
+            </div>
           </div>
         </div>
 
@@ -408,8 +416,8 @@
   </div>
 
   <script src="config.js?v=slate-exercise"></script>
-  <script src="stats.js?v=meeting-label"></script>
+  <script src="stats.js?v=weekly-schedule"></script>
   <script src="github_store.js?v=combined-discussion-category"></script>
-  <script src="app.js?v=combined-discussion-category"></script>
+  <script src="app.js?v=weekly-schedule"></script>
 </body>
 </html>
