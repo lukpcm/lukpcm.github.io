@@ -271,9 +271,7 @@
     let todayTotalSec = 0;
 
     for (const entry of weekData.entries || []) {
-      const cid = Object.prototype.hasOwnProperty.call(weeklyCats, entry.category)
-        ? entry.category
-        : "other";
+      const cid = cfg.CATEGORY_MAP[entry.category]?.id ?? "misc";
       const dur = Math.max(0, Math.round(Number(entry.duration_sec) || 0));
       const dStr = entry.date || "";
       const isPomo = Boolean(entry.pomodoro);
@@ -490,9 +488,8 @@
       `| 🎯 총 집중 시간 | **${formatDuration(wc.focus || 0)}** (${w.focus_ratio.toFixed(1)}%) |`,
       `| 🍅 완료 뽀모도로 | **${w.pomodoros}개** |`,
       `| 🍽️ 식사 시간 | ${formatDuration(wc.meal || 0)} |`,
-      `| 🗣️ 토론 시간 | ${formatDuration(wc.distraction || 0)} |`,
+      `| 🗣️ 토론·회의 시간 | ${formatDuration(wc.distraction || 0)} |`,
       `| ☕ 휴식 시간 | ${formatDuration(wc.break || 0)} |`,
-      `| 👥 회의 시간 | ${formatDuration(wc.commute || 0)} |`,
       `| ⏱️ 총 기록 시간 | **${formatDuration(totalSec)}** |`,
       "",
       "## 🗂️ 카테고리별 분포",
@@ -514,7 +511,7 @@
       "",
       "## 🏢 출근 vs 🏡 재택 비교",
       "",
-      "| 구분 | 일수 | 재실 | 🎯 집중 (비중) | 🍽️ 식사 | 🗣️ 토론 | ☕ 휴식 | 🍅 |",
+      "| 구분 | 일수 | 재실 | 🎯 집중 (비중) | 🍽️ 식사 | 🗣️ 토론·회의 | ☕ 휴식 | 🍅 |",
       "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"
     );
     for (const [key, label] of [
@@ -538,7 +535,7 @@
       "",
       "> 출근 이후 기록되지 않은 시간은 자동으로 ☕ 휴식에 합산됩니다.",
       "",
-      "| 날짜 | 요일 | 형태 | 출근 | 퇴근 | 재실 | 🎯 집중 | 🍽️ 식사 | 🗣️ 토론 | ☕ 휴식 | 🍅 |",
+      "| 날짜 | 요일 | 형태 | 출근 | 퇴근 | 재실 | 🎯 집중 | 🍽️ 식사 | 🗣️ 토론·회의 | ☕ 휴식 | 🍅 |",
       "| --- | :---: | :---: | :---: | :---: | ---: | ---: | ---: | ---: | ---: | ---: |"
     );
 
@@ -583,7 +580,7 @@
       lines.push("| - | - | - | - | - | 기록된 활동이 없습니다 | - |");
     } else {
       for (const entry of entries) {
-        const cat = cfg.CATEGORY_MAP[entry.category] || cfg.CATEGORY_MAP.other;
+        const cat = cfg.CATEGORY_MAP[entry.category] || cfg.CATEGORY_MAP.misc;
         const timing = formatTimelineTiming(entry);
         const noteEsc = (entry.note || "-").replace(/\|/g, "\\|");
         const pomo = entry.pomodoro ? "🍅" : "";

@@ -545,7 +545,7 @@
 
     async addEntry(category, startDt, endDt, note = "", pomodoro = false, activeSec) {
       const cfg = global.TRACKER_CONFIG;
-      const catId = cfg.CATEGORY_MAP[category] ? category : "other";
+      const catId = Object.hasOwn(cfg.CATEGORY_MAP, category) ? category : "misc";
       const wid = global.TrackerStats.getWeekId(startDt);
       const startSec = startDt.getTime() / 1000;
       const endSec = endDt.getTime() / 1000;

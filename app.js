@@ -375,9 +375,7 @@
     state.timer.paused = Boolean(live.paused);
     state.timer.mode = state.timer.active && live.mode !== "stopwatch" ? "pomodoro" : "stopwatch";
     state.timer.phase = state.timer.mode === "pomodoro" && live.phase === "break" ? "break" : "focus";
-    if (cfg.CATEGORY_MAP[live.category]) {
-      state.timer.category = live.category;
-    }
+    state.timer.category = cfg.CATEGORY_MAP[live.category]?.id ?? state.timer.category;
     state.timer.note = live.note || "";
     state.timer.startedAtTs = live.started_at_ts || null;
     state.timer.pausedAtMs = state.timer.paused && Number.isFinite(live.paused_at_ms) ? live.paused_at_ms : null;
@@ -741,7 +739,7 @@
     } else {
       $("entryTbody").innerHTML = entries
         .map((e) => {
-          const c = cfg.CATEGORY_MAP[e.category] || cfg.CATEGORY_MAP.other;
+          const c = cfg.CATEGORY_MAP[e.category] || cfg.CATEGORY_MAP.misc;
           const timing = S.formatTimelineTiming(e);
           return `<tr>
             <td>${S.escHtml(e.date)}</td>
@@ -950,7 +948,7 @@
     $("entryEnd").value = (entry.end || "").slice(11, 19);
     $("entryEndDate").min = startDate;
     $("entryEndDate").value = (entry.end || "").slice(0, 10) || startDate;
-    $("entryCategory").value = Object.hasOwn(cfg.CATEGORY_MAP, entry.category) ? entry.category : "other";
+    $("entryCategory").value = cfg.CATEGORY_MAP[entry.category]?.id ?? "misc";
     $("entryNote").value = entry.note || "";
     $("entryError").textContent = "";
     state.editingEntry = {

@@ -7,9 +7,9 @@
       { id: "focus", label: "집중", emoji: "🎯", color: "#4f46e5", is_focus: true },
       { id: "break", label: "휴식", emoji: "☕", color: "#10b981", is_focus: false },
       { id: "meal", label: "식사", emoji: "🍽️", color: "#f59e0b", is_focus: false },
-      { id: "distraction", label: "토론", emoji: "🗣️", color: "#ef4444", is_focus: false },
-      { id: "commute", label: "회의", emoji: "👥", color: "#64748b", is_focus: false },
+      { id: "distraction", label: "토론·회의", emoji: "🗣️", color: "#ef4444", is_focus: false },
       { id: "other", label: "운동", emoji: "🏋️", color: "#0e7490", is_focus: false },
+      { id: "misc", label: "기타", emoji: "📌", color: "#8b5cf6", is_focus: false },
     ],
     DEFAULT_POMODORO_FOCUS_MIN: 45,
     DEFAULT_POMODORO_BREAK_MIN: 5,
@@ -22,7 +22,8 @@
     DEFAULT_DATA_DIR: "data",
   };
 
-  global.TRACKER_CONFIG.CATEGORY_MAP = Object.fromEntries(
-    global.TRACKER_CONFIG.CATEGORIES.map((c) => [c.id, c])
-  );
+  const categories = global.TRACKER_CONFIG.CATEGORIES;
+  const categoryMap = Object.fromEntries(categories.map((category) => [category.id, category]));
+  categoryMap.commute = categoryMap.distraction; // Read existing meeting entries as discussion.
+  global.TRACKER_CONFIG.CATEGORY_MAP = categoryMap;
 })(window);
