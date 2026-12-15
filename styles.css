@@ -554,25 +554,6 @@ html[data-theme="dark"] .sync-pill.error {
   font-variant-numeric: tabular-nums;
 }
 
-.mode-badge {
-  display: inline-block;
-  padding: 3px 10px;
-  border-radius: 999px;
-  font-size: 0.78rem;
-  font-weight: 700;
-  background: var(--surface-2);
-  color: var(--text-sub);
-}
-
-.mode-badge.remote {
-  background: rgba(139, 92, 246, 0.18);
-  color: #7c3aed;
-}
-
-html[data-theme="dark"] .mode-badge.remote {
-  color: #c4b5fd;
-}
-
 /* Timer Card & Rotating Pomodoro Dial */
 .timer-top {
   display: flex;
@@ -1337,11 +1318,6 @@ tr.today-row {
   font-size: 0.75rem;
   font-weight: 700;
   white-space: nowrap;
-}
-
-.badge-btn {
-  border: none;
-  cursor: pointer;
 }
 
 .category-badge {

@@ -735,12 +735,6 @@
     $("btnEditClockOut").textContent = ts.clock_out || "--:--";
     $("deskReadout").textContent = ts.desk_sec > 0 ? `재실 ${S.formatDuration(ts.desk_sec)}` : "재실 0m";
 
-    const chkRemote = $("chkRemoteWork");
-    chkRemote.checked = Boolean(ts.remote);
-    const badge = $("workModeBadge");
-    badge.className = ts.remote ? "mode-badge remote" : "mode-badge";
-    badge.textContent = ts.remote ? "🏡 재택근무 중" : "🏢 출근 근무";
-
     const tc = ts.categories;
     const todaySummary = ["focus", "meal", "distraction", "break"]
       .filter((category) => tc[category] > 0)
@@ -774,7 +768,6 @@
     }
 
     // Dashboard KPIs
-    $("kpiAttendanceLabel").textContent = ts.remote ? "🏡 오늘 재택근무" : "🏢 오늘 출퇴근";
     $("kpiAttendance").textContent = `${ts.clock_in || "--:--"} / ${ts.clock_out || "--:--"}`;
     $("kpiDesk").textContent =
       ts.desk_sec > 0
@@ -824,12 +817,8 @@
         .map((d) => {
           const cls = d.date === todayStr ? ' class="today-row"' : "";
           const dc = d.categories;
-          const modeBtn = d.remote
-            ? `<button type="button" class="badge badge-btn" data-toggle-remote-date="${S.escHtml(d.date)}" data-next-remote="false" style="background:#ede9fe;color:#6d28d9">🏡 재택</button>`
-            : `<button type="button" class="badge badge-btn" data-toggle-remote-date="${S.escHtml(d.date)}" data-next-remote="true" style="background:#e0f2fe;color:#0369a1">🏢 출근</button>`;
           return `<tr${cls}>
             <td>${S.escHtml(d.date)} (${S.escHtml(d.weekday)})</td>
-            <td>${modeBtn}</td>
             <td>${S.escHtml(d.clock_in || "-")}</td>
             <td>${S.escHtml(d.clock_out || "-")}</td>
             <td>${d.desk_sec ? S.formatDuration(d.desk_sec) : "-"}</td>
@@ -1307,13 +1296,6 @@
       else if (e.key === "Escape") closeAttModal();
     });
 
-    $("chkRemoteWork").addEventListener("change", async (e) => {
-      const isRemote = e.target.checked;
-      const updated = await withSync("근무형태 저장", () => store.setRemoteWork(isRemote));
-      if (updated.week_id === state.selectedWeek) state.weekData = updated;
-      renderAll();
-    });
-
     // Timer controls
     $("chkFocusNoise").addEventListener("change", (e) => {
       state.timerSoundsEnabled = e.target.checked;
@@ -1433,19 +1415,6 @@
     $("scheduleDays").addEventListener("click", (e) => {
       const segment = e.target.closest(".schedule-segment");
       if (segment) $("scheduleInfo").textContent = segment.title;
-    });
-
-    $("dailyTbody").addEventListener("click", async (e) => {
-      const btn = e.target.closest("[data-toggle-remote-date]");
-      if (!btn) return;
-      const dStr = btn.getAttribute("data-toggle-remote-date");
-      const nextRemote = btn.getAttribute("data-next-remote") === "true";
-      const [y, m, d] = dStr.split("-").map((n) => parseInt(n, 10));
-      const updated = await withSync("근무형태 변경", () =>
-        store.setRemoteWork(nextRemote, new Date(y, m - 1, d))
-      );
-      if (updated.week_id === state.selectedWeek) state.weekData = updated;
-      renderAll();
     });
 
     $("entryCategory").replaceChildren(...cfg.CATEGORIES.map((cat) => new Option(`${cat.emoji} ${cat.label}`, cat.id)));

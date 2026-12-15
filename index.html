@@ -23,7 +23,7 @@
       } catch (_e) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=one-line-summary" />
+  <link rel="stylesheet" href="styles.css?v=unified-attendance" />
 </head>
 <body>
   <!-- Setup / Login Screen -->
@@ -124,13 +124,6 @@
             <button type="button" class="btn soft btn-sm" id="btnClockOut">🏠 퇴근</button>
             <button type="button" class="time-chip" id="btnEditClockOut" title="클릭해서 퇴근 시각 수정">--:--</button>
             <span class="desk-readout" id="deskReadout">재실 0m</span>
-          </div>
-          <div class="att-meta-row">
-            <label class="check-label">
-              <input type="checkbox" id="chkRemoteWork" />
-              <span>🏡 재택근무</span>
-            </label>
-            <span class="mode-badge" id="workModeBadge">🏢 출근 근무</span>
           </div>
         </div>
 
@@ -239,7 +232,7 @@
 
         <div class="kpis">
           <div class="card">
-            <div class="kpi-label" id="kpiAttendanceLabel">🏢 오늘 출퇴근</div>
+            <div class="kpi-label">🏢 오늘 출퇴근</div>
             <div class="kpi-val" id="kpiAttendance">--:-- / --:--</div>
             <div class="kpi-sub" id="kpiDesk">출퇴근 미기록</div>
           </div>
@@ -314,12 +307,11 @@
         <div class="card">
           <div class="card-head">
             <h2>📅 일별 출퇴근 및 카테고리 요약</h2>
-            <span class="muted">형태 배지 클릭으로 출근/재택 전환</span>
           </div>
           <div class="table-scroll">
             <table>
               <thead>
-                <tr><th>날짜</th><th>형태</th><th>출근</th><th>퇴근</th><th>재실</th><th>🎯 집중</th><th>🍽️ 식사</th><th>🗣️ 회의</th><th>☕ 휴식</th></tr>
+                <tr><th>날짜</th><th>출근</th><th>퇴근</th><th>재실</th><th>🎯 집중</th><th>🍽️ 식사</th><th>🗣️ 회의</th><th>☕ 휴식</th></tr>
               </thead>
               <tbody id="dailyTbody"></tbody>
             </table>
@@ -416,8 +408,8 @@
   </div>
 
   <script src="config.js?v=category-palette"></script>
-  <script src="stats.js?v=stable-activity-chart"></script>
-  <script src="github_store.js?v=combined-discussion-category"></script>
-  <script src="app.js?v=pause-sound-10s"></script>
+  <script src="stats.js?v=unified-attendance"></script>
+  <script src="github_store.js?v=unified-attendance"></script>
+  <script src="app.js?v=unified-attendance"></script>
 </body>
 </html>

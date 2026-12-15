@@ -478,9 +478,8 @@
       const { weekData } = await this.mutateWeek(
         wid,
         (data) => {
-          const att = data.attendance[dayStr] || { clock_in: null, clock_out: null, remote: false };
+          const att = data.attendance[dayStr] || { clock_in: null, clock_out: null };
           att.clock_in = hm;
-          att.remote = Boolean(att.remote);
           data.attendance[dayStr] = att;
         },
         `Clock in ${dayStr} ${hm}`
@@ -496,9 +495,8 @@
       const { weekData } = await this.mutateWeek(
         wid,
         (data) => {
-          const att = data.attendance[dayStr] || { clock_in: null, clock_out: null, remote: false };
+          const att = data.attendance[dayStr] || { clock_in: null, clock_out: null };
           att.clock_out = hm;
-          att.remote = Boolean(att.remote);
           data.attendance[dayStr] = att;
         },
         `Clock out ${dayStr} ${hm}`
@@ -517,28 +515,11 @@
       const { weekData } = await this.mutateWeek(
         wid,
         (data) => {
-          const att = data.attendance[dayStr] || { clock_in: null, clock_out: null, remote: false };
+          const att = data.attendance[dayStr] || { clock_in: null, clock_out: null };
           att[field] = normalized;
-          att.remote = Boolean(att.remote);
           data.attendance[dayStr] = att;
         },
         `Set ${field} ${dayStr} ${normalized || "clear"}`
-      );
-      return weekData;
-    }
-
-    async setRemoteWork(isRemote, targetDate) {
-      const d = targetDate || new Date();
-      const wid = global.TrackerStats.getWeekId(d);
-      const dayStr = global.TrackerStats.formatLocalDate(d);
-      const { weekData } = await this.mutateWeek(
-        wid,
-        (data) => {
-          const att = data.attendance[dayStr] || { clock_in: null, clock_out: null, remote: false };
-          att.remote = Boolean(isRemote);
-          data.attendance[dayStr] = att;
-        },
-        `Set remote=${Boolean(isRemote)} ${dayStr}`
       );
       return weekData;
     }

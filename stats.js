@@ -265,7 +265,6 @@
         weekday: WEEKDAY_KO[idx],
         clock_in: cIn,
         clock_out: cOut,
-        remote: Boolean(att.remote),
         desk_sec: computeDeskSeconds(cIn, cOut),
         untracked_break_sec: 0,
         categories: emptyCats(),
@@ -378,7 +377,6 @@
     const todayAtt = attendance[today] || {};
     const todayClockIn = todayAtt.clock_in || null;
     const todayClockOut = todayAtt.clock_out || null;
-    const todayRemote = Boolean(todayAtt.remote);
     if (todayDeskSec === 0) {
       todayDeskSec = computeDeskSeconds(todayClockIn, todayClockOut);
     }
@@ -387,51 +385,6 @@
     const weeklyFocusSec = weeklyCats.focus || 0;
     const todayFocusRatio = todayTotalSec > 0 ? (todayFocusSec / todayTotalSec) * 100 : 0;
     const weeklyFocusRatio = weeklyTotalSec > 0 ? (weeklyFocusSec / weeklyTotalSec) * 100 : 0;
-
-    const emptyBucket = () => ({
-      days: 0,
-      desk_sec: 0,
-      categories: emptyCats(),
-      total_sec: 0,
-      focus_sec: 0,
-      focus_ratio: 0,
-      pomodoros: 0,
-      untracked_break_sec: 0,
-    });
-
-    const workModeBreakdown = {
-      all: emptyBucket(),
-      office: emptyBucket(),
-      remote: emptyBucket(),
-    };
-
-    for (const dStr of weekDates) {
-      const dayInfo = dailyMap[dStr];
-      const isRemote = Boolean(dayInfo.remote);
-      const hasActivity = Boolean(dayInfo.clock_in || dayInfo.total_sec > 0);
-      const targetKey = isRemote ? "remote" : "office";
-
-      if (isRemote || hasActivity) {
-        workModeBreakdown[targetKey].days += 1;
-        workModeBreakdown.all.days += 1;
-      }
-
-      for (const key of ["all", targetKey]) {
-        const b = workModeBreakdown[key];
-        b.desk_sec += dayInfo.desk_sec;
-        b.total_sec += dayInfo.total_sec;
-        b.pomodoros += dayInfo.pomodoros;
-        b.untracked_break_sec += dayInfo.untracked_break_sec;
-        for (const cid of catIds) {
-          b.categories[cid] += dayInfo.categories[cid] || 0;
-        }
-      }
-    }
-
-    for (const b of Object.values(workModeBreakdown)) {
-      b.focus_sec = b.categories.focus || 0;
-      b.focus_ratio = Number((b.total_sec > 0 ? (b.focus_sec / b.total_sec) * 100 : 0).toFixed(1));
-    }
 
     const memos = weekData.memos || [];
     const memoDone = memos.filter((m) => m.done).length;
@@ -450,7 +403,6 @@
       today_stats: {
         clock_in: todayClockIn,
         clock_out: todayClockOut,
-        remote: todayRemote,
         desk_sec: todayDeskSec,
         categories: todayCats,
         total_sec: todayTotalSec,
@@ -460,7 +412,6 @@
         untracked_break_sec: todayUntrackedBreak,
         idle_since_ts: todayIdleSinceTs,
       },
-      work_mode_breakdown: workModeBreakdown,
       daily: weekDates.map((d) => dailyMap[d]),
       memos: {
         total: memos.length,
@@ -582,45 +533,20 @@
       );
     }
 
-    const wmb = stats.work_mode_breakdown;
-    lines.push(
-      "",
-      "## 🏢 출근 vs 🏡 재택 비교",
-      "",
-      "| 구분 | 일수 | 재실 | 🎯 집중 (비중) | 🍽️ 식사 | 🗣️ 회의 | ☕ 휴식 | 🍅 |",
-      "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"
-    );
-    for (const [key, label] of [
-      ["all", "📊 전체 합산"],
-      ["office", "🏢 출근"],
-      ["remote", "🏡 재택"],
-    ]) {
-      const b = wmb[key];
-      const bc = b.categories;
-      lines.push(
-        `| ${label} | ${b.days}일 | ${b.desk_sec ? formatDuration(b.desk_sec) : "-"} | ` +
-          `${formatDuration(bc.focus || 0)} (${b.focus_ratio.toFixed(1)}%) | ` +
-          `${formatDuration(bc.meal || 0)} | ${formatDuration(bc.distraction || 0)} | ` +
-          `${formatDuration(bc.break || 0)} | ${b.pomodoros} |`
-      );
-    }
-
     lines.push(
       "",
       "## 📅 일별 출퇴근 및 활동 요약",
       "",
       "> 출근 이후 기록되지 않은 시간은 자동으로 ☕ 휴식에 합산됩니다.",
       "",
-      "| 날짜 | 요일 | 형태 | 출근 | 퇴근 | 재실 | 🎯 집중 | 🍽️ 식사 | 🗣️ 회의 | ☕ 휴식 | 🍅 |",
-      "| --- | :---: | :---: | :---: | :---: | ---: | ---: | ---: | ---: | ---: | ---: |"
+      "| 날짜 | 요일 | 출근 | 퇴근 | 재실 | 🎯 집중 | 🍽️ 식사 | 🗣️ 회의 | ☕ 휴식 | 🍅 |",
+      "| --- | :---: | :---: | :---: | ---: | ---: | ---: | ---: | ---: | ---: |"
     );
 
     for (const day of stats.daily) {
       const dc = day.categories;
-      const hasAny = Boolean(day.remote || day.clock_in || day.total_sec > 0);
-      const modeStr = hasAny ? (day.remote ? "🏡 재택" : "🏢 출근") : "-";
       lines.push(
-        `| ${day.date} | ${day.weekday} | ${modeStr} | ${day.clock_in || "-"} | ` +
+        `| ${day.date} | ${day.weekday} | ${day.clock_in || "-"} | ` +
           `${day.clock_out || "-"} | ${day.desk_sec ? formatDuration(day.desk_sec) : "-"} | ` +
           `${formatDuration(dc.focus || 0)} | ${formatDuration(dc.meal || 0)} | ` +
           `${formatDuration(dc.distraction || 0)} | ${formatDuration(dc.break || 0)} | ` +
