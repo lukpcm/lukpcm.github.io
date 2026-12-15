@@ -604,14 +604,23 @@
     }
   }
 
+  function renderActivityBars() {
+    const plot = $("barsBox");
+    const { clientWidth, clientHeight } = plot;
+    if (!state.stats || !clientWidth || !clientHeight) return;
+
+    const width = Math.max(320, clientWidth);
+    const height = Math.round(clientHeight * (width / clientWidth));
+    plot.innerHTML = S.renderSvgDailyBars(state.stats.daily, cfg.CATEGORIES, { width, height });
+  }
+
   function renderActivityChart(now = new Date(), live = liveStatePayload()) {
     const isSchedule = state.activityView === "schedule";
     $("barsBox").classList.toggle("hidden", isSchedule);
-    $("weekTotalText").classList.toggle("hidden", isSchedule);
     $("activitySchedule").classList.toggle("hidden", !isSchedule);
+    $("weekTotalText").textContent = `주간 합산 ${S.formatDuration(state.stats.weekly.total_sec)}`;
     if (!isSchedule) {
-      $("weekTotalText").textContent = `주간 합산 ${S.formatDuration(state.stats.weekly.total_sec)}`;
-      $("barsBox").innerHTML = S.renderSvgDailyBars(state.stats.daily, cfg.CATEGORIES);
+      renderActivityBars();
       return;
     }
 
@@ -1357,6 +1366,8 @@
       btn.classList.add("active");
       renderAll();
     });
+
+    new ResizeObserver(renderActivityBars).observe($("barsBox"));
 
     $("activityViewTabs").addEventListener("click", (e) => {
       const btn = e.target.closest("[data-activity-view]");

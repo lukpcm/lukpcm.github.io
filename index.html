@@ -23,7 +23,7 @@
       } catch (_e) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=shorter-timetable" />
+  <link rel="stylesheet" href="styles.css?v=stable-activity-chart" />
 </head>
 <body>
   <!-- Setup / Login Screen -->
@@ -289,25 +289,31 @@
 
           <div class="card activity-chart-card">
             <div class="card-head">
-              <h2>📈 일별 활동 추이</h2>
+              <div>
+                <h2>📈 일별 활동 추이</h2>
+                <span class="muted" id="weekTotalText">주간 합산 0m</span>
+              </div>
               <div class="seg-tabs" id="activityViewTabs" role="group" aria-label="일별 활동 보기">
                 <button type="button" class="seg-btn active" data-activity-view="bars" aria-pressed="true">막대그래프</button>
                 <button type="button" class="seg-btn" data-activity-view="schedule" aria-pressed="false">시간표</button>
               </div>
-              <span class="muted" id="weekTotalText">주간 합산 0m</span>
             </div>
-            <div id="barsBox"></div>
-            <div id="activitySchedule" class="hidden" role="group" aria-label="주간 시간표, 오전 6시부터 자정까지">
-              <div class="schedule-grid">
-                <div class="schedule-axis" aria-hidden="true">
-                  <span style="--tick:0">06:00</span><span style="--tick:1">09:00</span><span style="--tick:2">12:00</span>
-                  <span style="--tick:3">15:00</span><span style="--tick:4">18:00</span><span style="--tick:5">21:00</span>
-                  <span style="--tick:6">24:00</span>
+            <div class="activity-chart-body">
+              <div id="barsBox"></div>
+              <div id="activitySchedule" class="activity-schedule hidden" role="group" aria-label="주간 시간표, 오전 6시부터 자정까지">
+                <div class="schedule-scroll">
+                  <div class="schedule-grid">
+                    <div class="schedule-axis" aria-hidden="true">
+                      <span style="--tick:0">06:00</span><span style="--tick:1">09:00</span><span style="--tick:2">12:00</span>
+                      <span style="--tick:3">15:00</span><span style="--tick:4">18:00</span><span style="--tick:5">21:00</span>
+                      <span style="--tick:6">24:00</span>
+                    </div>
+                    <div id="scheduleDays" class="schedule-days"></div>
+                  </div>
                 </div>
-                <div id="scheduleDays" class="schedule-days"></div>
+                <p id="scheduleStatus" class="schedule-info" role="status"></p>
+                <p id="scheduleInfo" class="schedule-info" aria-live="polite"></p>
               </div>
-              <p id="scheduleStatus" class="schedule-info" role="status"></p>
-              <p id="scheduleInfo" class="schedule-info" aria-live="polite"></p>
             </div>
           </div>
         </div>
@@ -417,8 +423,8 @@
   </div>
 
   <script src="config.js?v=category-palette"></script>
-  <script src="stats.js?v=daytime-schedule"></script>
+  <script src="stats.js?v=stable-activity-chart"></script>
   <script src="github_store.js?v=combined-discussion-category"></script>
-  <script src="app.js?v=category-palette"></script>
+  <script src="app.js?v=stable-activity-chart"></script>
 </body>
 </html>

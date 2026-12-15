@@ -1151,7 +1151,7 @@ html[data-theme="dark"] .live-badge.paused {
 
 .bars-svg {
   width: 100%;
-  height: auto;
+  height: 100%;
   display: block;
 }
 
@@ -1162,16 +1162,45 @@ html[data-theme="dark"] .live-badge.paused {
 
 .activity-chart-card {
   min-width: 0;
+  container-type: inline-size;
 }
 
 .activity-chart-card .seg-btn {
   white-space: nowrap;
 }
 
+.activity-chart-card .card-head {
+  align-items: flex-start;
+}
+
+.activity-chart-body {
+  height: clamp(10.5rem, 39cqi, 13rem);
+}
+
+#barsBox,
+.activity-schedule {
+  height: 100%;
+}
+
+.activity-schedule {
+  display: flex;
+  flex-direction: column;
+}
+
+.schedule-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 2px;
+}
+
 .schedule-info {
   color: var(--muted);
   font-size: 0.78rem;
-  margin: 8px 0 0;
+  flex-shrink: 0;
+  max-height: 3rem;
+  margin: 4px 0 0;
+  overflow: auto;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }

@@ -699,18 +699,18 @@
     );
   }
 
-  function renderSvgDailyBars(daily, categories) {
+  function renderSvgDailyBars(daily, categories, { width = 490, height = 190 } = {}) {
     const maxDaySec = Math.max(3600, ...daily.map((d) => d.total_sec || 0));
     const tickCount = 4;
     const tickUnitSec = maxDaySec <= 7200 ? 900 : 3600;
     const tickStepSec = Math.ceil(maxDaySec / (tickCount * tickUnitSec)) * tickUnitSec;
     const maxSec = tickStepSec * tickCount;
-    const W = 490;
-    const H = 190;
+    const W = width;
+    const H = height;
     const left = 50;
     const right = W - 10;
     const top = 18;
-    const bot = 152;
+    const bot = H - 38;
     const ch = bot - top;
     const dayWidth = (right - left) / Math.max(1, daily.length);
     const bw = Math.min(38, dayWidth * 0.64);
