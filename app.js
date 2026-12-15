@@ -781,14 +781,17 @@
     $("kpiTodayFocus").textContent = S.formatDuration(tc.focus || 0);
     $("kpiWeekFocus").textContent = `주간 합계 ${S.formatDuration(w.categories.focus || 0)} (${w.focus_ratio}%)`;
 
+    $("kpiTodayBreak").textContent = S.formatDuration(tc.break || 0);
+    $("kpiWeekBreak").textContent = `주간 합계 ${S.formatDuration(w.categories.break || 0)}`;
+
     $("kpiTodayMeal").textContent = S.formatDuration(tc.meal || 0);
     $("kpiWeekMeal").textContent = `주간 합계 ${S.formatDuration(w.categories.meal || 0)}`;
 
     $("kpiTodayDistract").textContent = S.formatDuration(tc.distraction || 0);
     $("kpiWeekDistract").textContent = `주간 합계 ${S.formatDuration(w.categories.distraction || 0)}`;
 
-    $("kpiTodayBreak").textContent = S.formatDuration(tc.break || 0);
-    $("kpiWeekBreak").textContent = `주간 합계 ${S.formatDuration(w.categories.break || 0)}`;
+    $("kpiTodayExercise").textContent = S.formatDuration(tc.other || 0);
+    $("kpiWeekExercise").textContent = `주간 합계 ${S.formatDuration(w.categories.other || 0)}`;
 
     // Donut
     let donutTotals = tc;
