@@ -23,7 +23,7 @@
       } catch (_e) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=category-palette" />
+  <link rel="stylesheet" href="styles.css?v=shorter-timetable" />
 </head>
 <body>
   <!-- Setup / Login Screen -->
@@ -297,8 +297,7 @@
               <span class="muted" id="weekTotalText">주간 합산 0m</span>
             </div>
             <div id="barsBox"></div>
-            <div id="activitySchedule" class="hidden">
-              <p class="schedule-caption">오전 6시 ~ 자정</p>
+            <div id="activitySchedule" class="hidden" role="group" aria-label="주간 시간표, 오전 6시부터 자정까지">
               <div class="schedule-grid">
                 <div class="schedule-axis" aria-hidden="true">
                   <span style="--tick:0">06:00</span><span style="--tick:1">09:00</span><span style="--tick:2">12:00</span>
