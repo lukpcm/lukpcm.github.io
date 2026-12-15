@@ -1034,6 +1034,15 @@ html[data-theme="dark"] .live-badge.paused {
   font-variant-numeric: tabular-nums;
 }
 
+.kpi-attendance {
+  container-type: inline-size;
+}
+
+.kpi-attendance .kpi-val {
+  font-size: clamp(1rem, 15cqi, 1.35rem);
+  white-space: nowrap;
+}
+
 .kpi-sub {
   color: var(--muted);
   font-size: 0.77rem;
