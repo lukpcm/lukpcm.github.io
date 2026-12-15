@@ -680,9 +680,12 @@
     badge.textContent = ts.remote ? "🏡 재택근무 중" : "🏢 출근 근무";
 
     const tc = ts.categories;
-    $("todaySummaryStrip").textContent =
-      `오늘: 🎯 ${S.formatDuration(tc.focus || 0)} · 🍽️ ${S.formatDuration(tc.meal || 0)} · ` +
-      `🗣️ ${S.formatDuration(tc.distraction || 0)} · ☕ ${S.formatDuration(tc.break || 0)} · 🍅 ${ts.pomodoros}회`;
+    const todaySummary = ["focus", "meal", "distraction", "break"]
+      .filter((category) => tc[category] > 0)
+      .map((category) => `${cfg.CATEGORY_MAP[category].emoji} ${S.formatDuration(tc[category])}`);
+    if (ts.pomodoros > 0) todaySummary.push(`🍅 ${ts.pomodoros}회`);
+    $("todaySummaryCard").classList.toggle("hidden", todaySummary.length === 0);
+    $("todaySummaryStrip").textContent = todaySummary.length ? `오늘: ${todaySummary.join(" · ")}` : "";
 
     // Memos (tracker panel)
     const memos = [...(state.weekData.memos || [])].reverse();

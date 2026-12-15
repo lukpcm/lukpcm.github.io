@@ -23,7 +23,7 @@
       } catch (_e) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=stable-activity-chart" />
+  <link rel="stylesheet" href="styles.css?v=one-line-summary" />
 </head>
 <body>
   <!-- Setup / Login Screen -->
@@ -198,10 +198,8 @@
         </div>
 
         <!-- Today Summary Strip -->
-        <div class="card">
-          <div class="today-strip" id="todaySummaryStrip">
-            오늘: 🎯 0m · 🍽️ 0m · 🗣️ 0m · ☕ 0m · 🍅 0회
-          </div>
+        <div class="card hidden" id="todaySummaryCard">
+          <div class="today-strip" id="todaySummaryStrip" role="region" aria-label="오늘 활동 요약" tabindex="0"></div>
         </div>
 
         <!-- Stray-Thought Memo Capture -->
@@ -425,6 +423,6 @@
   <script src="config.js?v=category-palette"></script>
   <script src="stats.js?v=stable-activity-chart"></script>
   <script src="github_store.js?v=combined-discussion-category"></script>
-  <script src="app.js?v=stable-activity-chart"></script>
+  <script src="app.js?v=one-line-summary"></script>
 </body>
 </html>

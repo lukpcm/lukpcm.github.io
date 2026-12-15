@@ -813,10 +813,13 @@ html[data-theme="dark"] .mode-badge.remote {
 }
 
 .today-strip {
+  contain: inline-size;
+  overflow-x: auto;
   font-size: 0.85rem;
   font-weight: 700;
   color: var(--text-sub);
   line-height: 1.5;
+  white-space: nowrap;
 }
 
 /* Memo Panel */
