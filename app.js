@@ -489,9 +489,18 @@
   }
 
   function updatePauseClock() {
-    const { active, paused, pausedAtMs } = state.timer;
+    const { active, paused, sessionStartMs, pausedAtMs } = state.timer;
     const visible = active && paused;
-    const elapsed = visible && pausedAtMs !== null ? (Date.now() - pausedAtMs) / 1000 : null;
+    let elapsed = null;
+    if (visible) {
+      const nowMs = Date.now();
+      if (Number.isFinite(sessionStartMs)) {
+        const recordedMs = Math.round(currentElapsedSec(nowMs) * 1000);
+        elapsed = Math.max(0, nowMs - sessionStartMs - recordedMs) / 1000;
+      } else if (Number.isFinite(pausedAtMs)) {
+        elapsed = Math.max(0, nowMs - pausedAtMs) / 1000;
+      }
+    }
     const clock = $("timerPauseClock");
     $("timerPauseElapsed").classList.toggle("hidden", !visible);
     clock.classList.toggle("elapsed-warning", elapsed !== null && elapsed >= REST_ALERT_SECONDS);
