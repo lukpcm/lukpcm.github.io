@@ -10,7 +10,8 @@
   const FOCUS_NOISE_PREF_KEY = "tt_focus_noise_pref_v1";
   const FOCUS_NOISE_VOLUME_KEY = "tt_focus_noise_volume_v1";
   const REST_ALERT_SECONDS = 10 * 60;
-  const PAUSE_SOUND_INTERVAL_MS = 30_000;
+  const PAUSE_SOUND_INTERVAL_MS = 10_000;
+  const PAUSE_SOUND_GAIN_MULTIPLIER = 2;
   const AudioContext = global.AudioContext || global.webkitAudioContext;
   const DIAL_CX = 110;
   const DIAL_CY = 110;
@@ -155,7 +156,7 @@
     const ctx = state.audioCtx;
     if (ctx?.state !== "running" || (state.nextPauseSoundMs !== null && nowMs < state.nextPauseSoundMs)) return;
     state.nextPauseSoundMs = nowMs + PAUSE_SOUND_INTERVAL_MS;
-    const level = timerSoundGain();
+    const level = timerSoundGain() * PAUSE_SOUND_GAIN_MULTIPLIER;
     if (!(level > 0)) return;
 
     try {
