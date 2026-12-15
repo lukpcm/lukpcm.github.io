@@ -826,6 +826,7 @@
             <td>${S.formatDuration(dc.meal || 0)}</td>
             <td>${S.formatDuration(dc.distraction || 0)}</td>
             <td>${S.formatDuration(dc.break || 0)}</td>
+            <td>${S.formatDuration(dc.other || 0)}</td>
           </tr>`;
         })
         .join("");

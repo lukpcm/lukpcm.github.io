@@ -539,8 +539,8 @@
       "",
       "> 출근 이후 기록되지 않은 시간은 자동으로 ☕ 휴식에 합산됩니다.",
       "",
-      "| 날짜 | 요일 | 출근 | 퇴근 | 재실 | 🎯 집중 | 🍽️ 식사 | 🗣️ 회의 | ☕ 휴식 | 🍅 |",
-      "| --- | :---: | :---: | :---: | ---: | ---: | ---: | ---: | ---: | ---: |"
+      "| 날짜 | 요일 | 출근 | 퇴근 | 재실 | 🎯 집중 | 🍽️ 식사 | 🗣️ 회의 | ☕ 휴식 | 🏋️ 운동 | 🍅 |",
+      "| --- | :---: | :---: | :---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"
     );
 
     for (const day of stats.daily) {
@@ -550,7 +550,7 @@
           `${day.clock_out || "-"} | ${day.desk_sec ? formatDuration(day.desk_sec) : "-"} | ` +
           `${formatDuration(dc.focus || 0)} | ${formatDuration(dc.meal || 0)} | ` +
           `${formatDuration(dc.distraction || 0)} | ${formatDuration(dc.break || 0)} | ` +
-          `${day.pomodoros} |`
+          `${formatDuration(dc.other || 0)} | ${day.pomodoros} |`
       );
     }
 
