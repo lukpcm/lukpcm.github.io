@@ -692,7 +692,6 @@
     const todaySummary = ["focus", "meal", "distraction", "break"]
       .filter((category) => tc[category] > 0)
       .map((category) => `${cfg.CATEGORY_MAP[category].emoji} ${S.formatDuration(tc[category])}`);
-    if (ts.pomodoros > 0) todaySummary.push(`🍅 ${ts.pomodoros}회`);
     $("todaySummaryCard").classList.toggle("hidden", todaySummary.length === 0);
     $("todaySummaryStrip").textContent = todaySummary.length ? `오늘: ${todaySummary.join(" · ")}` : "";
 
@@ -735,9 +734,6 @@
 
     $("kpiTodayFocus").textContent = S.formatDuration(tc.focus || 0);
     $("kpiWeekFocus").textContent = `주간 합계 ${S.formatDuration(w.categories.focus || 0)} (${w.focus_ratio}%)`;
-
-    $("kpiTodayPomo").textContent = `${ts.pomodoros}회`;
-    $("kpiWeekPomo").textContent = `주간 합계 ${w.pomodoros}회`;
 
     $("kpiTodayMeal").textContent = S.formatDuration(tc.meal || 0);
     $("kpiWeekMeal").textContent = `주간 합계 ${S.formatDuration(w.categories.meal || 0)}`;
@@ -788,7 +784,6 @@
             <td>${S.formatDuration(dc.meal || 0)}</td>
             <td>${S.formatDuration(dc.distraction || 0)}</td>
             <td>${S.formatDuration(dc.break || 0)}</td>
-            <td>${d.pomodoros}</td>
           </tr>`;
         })
         .join("");
@@ -799,7 +794,7 @@
     );
     $("entryCount").textContent = `${entries.length}건`;
     if (entries.length === 0) {
-      $("entryTbody").innerHTML = `<tr><td colspan="8" class="empty">아직 기록된 활동이 없습니다.</td></tr>`;
+      $("entryTbody").innerHTML = `<tr><td colspan="7" class="empty">아직 기록된 활동이 없습니다.</td></tr>`;
     } else {
       $("entryTbody").innerHTML = entries
         .map((e) => {
@@ -812,7 +807,6 @@
             <td><span class="badge category-badge" style="background:${S.escHtml(c.color)}20">${S.escHtml(c.emoji)} ${S.escHtml(c.label)}</span></td>
             <td>${timing.recorded}</td>
             <td class="entry-note">${S.escHtml(e.note || "-")}</td>
-            <td>${e.pomodoro ? "🍅" : ""}</td>
             <td>
               <button type="button" class="btn soft btn-sm" data-entry-edit="${S.escHtml(e.id)}">수정</button>
               <button type="button" class="icon-del" data-entry-del="${S.escHtml(e.id)}" title="삭제">✕</button>
@@ -857,14 +851,9 @@
     t.startedAtTs = null;
     t.pausedAtMs = null;
     t.sessionStartMs = null;
-    if (t.mode === "pomodoro") {
-      t.targetSec =
-        t.phase === "break"
-          ? safeIntInput("breakMinInput", cfg.DEFAULT_POMODORO_BREAK_MIN) * 60
-          : safeIntInput("focusMinInput", cfg.DEFAULT_POMODORO_FOCUS_MIN) * 60;
-    } else {
-      t.targetSec = 0;
-    }
+    t.mode = "stopwatch";
+    t.phase = "focus";
+    t.targetSec = 0;
     state.statusOverride = statusOverride;
     renderAll();
     await store.saveLiveState(liveStatePayload(), true).catch(() => {});
@@ -874,16 +863,10 @@
     playChime();
     const t = state.timer;
     const elapsed = Math.max(t.targetSec, currentElapsedSec());
-    if (t.phase === "focus") {
-      const isFocusCat = Boolean((cfg.CATEGORY_MAP[t.category] || {}).is_focus);
-      await commitCurrentEntry(elapsed, isFocusCat);
-      t.phase = "break";
-      await resetTimerToIdle("🍅 뽀모도로 완료! 휴식 시작 준비됨");
-    } else {
-      await commitCurrentEntry(elapsed, false);
-      t.phase = "focus";
-      await resetTimerToIdle("☕ 휴식 완료! 다음 집중 준비됨");
-    }
+    const isBreak = t.phase === "break";
+    const completedFocus = !isBreak && Boolean(cfg.CATEGORY_MAP[t.category]?.is_focus);
+    await commitCurrentEntry(elapsed, completedFocus);
+    await resetTimerToIdle(isBreak ? "☕ 휴식 완료" : "집중 타이머 완료");
   }
 
   async function startOrPause() {

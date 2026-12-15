@@ -136,7 +136,7 @@
 
         <!-- Timer Card -->
         <div class="card">
-          <div class="timer-top">
+          <div class="timer-top hidden">
             <div class="seg-tabs" id="timerModeTabs">
               <button type="button" class="seg-btn" data-timer-mode="pomodoro">🍅 뽀모도로</button>
               <button type="button" class="seg-btn active" data-timer-mode="stopwatch">⏱️ 스톱워치</button>
@@ -249,11 +249,6 @@
             <div class="kpi-sub" id="kpiWeekFocus">주간 합계 0m</div>
           </div>
           <div class="card">
-            <div class="kpi-label">🍅 오늘 뽀모도로</div>
-            <div class="kpi-val" id="kpiTodayPomo">0회</div>
-            <div class="kpi-sub" id="kpiWeekPomo">주간 합계 0회</div>
-          </div>
-          <div class="card">
             <div class="kpi-label">🍽️ 오늘 식사</div>
             <div class="kpi-val" id="kpiTodayMeal">0m</div>
             <div class="kpi-sub" id="kpiWeekMeal">주간 합계 0m</div>
@@ -324,7 +319,7 @@
           <div class="table-scroll">
             <table>
               <thead>
-                <tr><th>날짜</th><th>형태</th><th>출근</th><th>퇴근</th><th>재실</th><th>🎯 집중</th><th>🍽️ 식사</th><th>🗣️ 회의</th><th>☕ 휴식</th><th>🍅</th></tr>
+                <tr><th>날짜</th><th>형태</th><th>출근</th><th>퇴근</th><th>재실</th><th>🎯 집중</th><th>🍽️ 식사</th><th>🗣️ 회의</th><th>☕ 휴식</th></tr>
               </thead>
               <tbody id="dailyTbody"></tbody>
             </table>
@@ -339,7 +334,7 @@
           <div class="table-scroll">
             <table>
               <thead>
-                <tr><th>날짜</th><th>시작</th><th>종료</th><th>카테고리</th><th title="집중 시간 ÷ 전체 경과 시간">기록 시간 (집중률)</th><th>메모</th><th>🍅</th><th></th></tr>
+                <tr><th>날짜</th><th>시작</th><th>종료</th><th>카테고리</th><th title="집중 시간 ÷ 전체 경과 시간">기록 시간 (집중률)</th><th>메모</th><th></th></tr>
               </thead>
               <tbody id="entryTbody"></tbody>
             </table>
@@ -423,6 +418,6 @@
   <script src="config.js?v=category-palette"></script>
   <script src="stats.js?v=stable-activity-chart"></script>
   <script src="github_store.js?v=combined-discussion-category"></script>
-  <script src="app.js?v=cumulative-pause"></script>
+  <script src="app.js?v=stopwatch-screen"></script>
 </body>
 </html>
