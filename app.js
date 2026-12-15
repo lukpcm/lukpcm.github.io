@@ -10,6 +10,7 @@
   const FOCUS_NOISE_PREF_KEY = "tt_focus_noise_pref_v1";
   const FOCUS_NOISE_VOLUME_KEY = "tt_focus_noise_volume_v1";
   const REST_ALERT_SECONDS = 10 * 60;
+  const PAUSE_SOUND_INTERVAL_MS = 30_000;
   const AudioContext = global.AudioContext || global.webkitAudioContext;
   const DIAL_CX = 110;
   const DIAL_CY = 110;
@@ -43,9 +44,10 @@
     lastSummaryRefreshMs: Date.now(),
     lastDayStr: S.formatLocalDate(new Date()),
     audioCtx: null,
-    focusNoiseEnabled: localStorage.getItem(FOCUS_NOISE_PREF_KEY) === "1",
+    timerSoundsEnabled: localStorage.getItem(FOCUS_NOISE_PREF_KEY) === "1",
     focusNoiseBuffer: null,
     focusNoise: null,
+    nextPauseSoundMs: null,
     finishingTimer: false,
     wakeLockSupported: Boolean(
       global.navigator && global.navigator.wakeLock && typeof global.navigator.wakeLock.request === "function"
@@ -63,7 +65,7 @@
       if (!AudioContext) return;
       if (!state.audioCtx) {
         state.audioCtx = new AudioContext();
-        state.audioCtx.addEventListener("statechange", syncFocusNoise);
+        state.audioCtx.addEventListener("statechange", syncTimerSounds);
       }
       if (state.audioCtx.state === "suspended" || state.audioCtx.state === "interrupted") {
         state.audioCtx.resume().catch(() => {});
@@ -73,16 +75,26 @@
     }
   }
 
+  function canPlayTimerSounds() {
+    return state.timerSoundsEnabled && store.isConfigured() && state.timer.active && !state.finishingTimer;
+  }
+
   function shouldPlayFocusNoise() {
     const timer = state.timer;
-    return state.focusNoiseEnabled && store.isConfigured() && !state.finishingTimer &&
-      timer.active && !timer.paused && Boolean(cfg.CATEGORY_MAP[timer.category]?.is_focus) &&
+    return canPlayTimerSounds() && !timer.paused && Boolean(cfg.CATEGORY_MAP[timer.category]?.is_focus) &&
       (timer.mode !== "pomodoro" || (timer.phase === "focus" && currentElapsedSec() < timer.targetSec));
   }
 
+  function shouldPlayPauseSound() {
+    return canPlayTimerSounds() && state.timer.paused;
+  }
+
+  function timerSoundGain() {
+    return ($("focusNoiseVolume").valueAsNumber / 100) * 0.2;
+  }
+
   function applyFocusNoiseVolume(gain) {
-    const volume = $("focusNoiseVolume").valueAsNumber / 100;
-    gain.setTargetAtTime(volume * 0.2, state.audioCtx.currentTime, 0.025);
+    gain.setTargetAtTime(timerSoundGain(), state.audioCtx.currentTime, 0.025);
   }
 
   function syncFocusNoise() {
@@ -132,6 +144,46 @@
     } catch (_err) {
       // Audio failures must not interrupt the timer.
     }
+  }
+
+  function updatePauseSound(nowMs = Date.now()) {
+    if (!shouldPlayPauseSound()) {
+      state.nextPauseSoundMs = null;
+      return;
+    }
+
+    const ctx = state.audioCtx;
+    if (ctx?.state !== "running" || (state.nextPauseSoundMs !== null && nowMs < state.nextPauseSoundMs)) return;
+    state.nextPauseSoundMs = nowMs + PAUSE_SOUND_INTERVAL_MS;
+    const level = timerSoundGain();
+    if (!(level > 0)) return;
+
+    try {
+      const click = ctx.createOscillator();
+      const envelope = ctx.createGain();
+      const now = ctx.currentTime;
+      click.type = "triangle";
+      click.frequency.setValueAtTime(520, now);
+      click.frequency.exponentialRampToValueAtTime(300, now + 0.045);
+      envelope.gain.setValueAtTime(0, now);
+      envelope.gain.linearRampToValueAtTime(level, now + 0.004);
+      envelope.gain.exponentialRampToValueAtTime(0.0001, now + 0.07);
+      click.connect(envelope);
+      envelope.connect(ctx.destination);
+      click.onended = () => {
+        click.disconnect();
+        envelope.disconnect();
+      };
+      click.start(now);
+      click.stop(now + 0.08);
+    } catch (_err) {
+      // Audio failures must not interrupt the timer.
+    }
+  }
+
+  function syncTimerSounds() {
+    syncFocusNoise();
+    updatePauseSound();
   }
 
   function playChime() {
@@ -820,7 +872,7 @@
     updateTimerDisplay();
     updatePauseClock();
     updateLiveBanner();
-    syncFocusNoise();
+    syncTimerSounds();
   }
 
   async function commitCurrentEntry(elapsedSec, pomodoro) {
@@ -924,12 +976,12 @@
   async function finishTimer(finish) {
     if (!state.timer.active || state.finishingTimer) return;
     state.finishingTimer = true;
-    syncFocusNoise();
+    syncTimerSounds();
     try {
       await finish();
     } finally {
       state.finishingTimer = false;
-      syncFocusNoise();
+      syncTimerSounds();
     }
   }
 
@@ -1108,7 +1160,7 @@
     $("cfgDataDir").value = cfg.DEFAULT_DATA_DIR || "data";
     $("cfgToken").value = "";
     $("setupError").textContent = "";
-    syncFocusNoise();
+    syncTimerSounds();
   }
 
   function bindEvents() {
@@ -1189,7 +1241,8 @@
       if (document.visibilityState === "visible" && state.wakeLockDesired) {
         requestWakeLock();
       }
-      if (document.visibilityState === "visible" && shouldPlayFocusNoise() && state.audioCtx?.state === "interrupted") {
+      if (document.visibilityState === "visible" && (shouldPlayFocusNoise() || shouldPlayPauseSound()) &&
+          state.audioCtx?.state === "interrupted") {
         unlockAudio();
       }
     });
@@ -1262,10 +1315,10 @@
 
     // Timer controls
     $("chkFocusNoise").addEventListener("change", (e) => {
-      state.focusNoiseEnabled = e.target.checked;
-      localStorage.setItem(FOCUS_NOISE_PREF_KEY, state.focusNoiseEnabled ? "1" : "0");
-      if (shouldPlayFocusNoise()) unlockAudio();
-      syncFocusNoise();
+      state.timerSoundsEnabled = e.target.checked;
+      localStorage.setItem(FOCUS_NOISE_PREF_KEY, state.timerSoundsEnabled ? "1" : "0");
+      if (shouldPlayFocusNoise() || shouldPlayPauseSound()) unlockAudio();
+      syncTimerSounds();
     });
 
     $("focusNoiseVolume").addEventListener("input", (e) => {
@@ -1276,7 +1329,7 @@
     });
 
     document.addEventListener("click", () => {
-      if (shouldPlayFocusNoise() && state.audioCtx?.state !== "running") unlockAudio();
+      if ((shouldPlayFocusNoise() || shouldPlayPauseSound()) && state.audioCtx?.state !== "running") unlockAudio();
     });
 
     $("timerModeTabs").addEventListener("click", (e) => {
@@ -1483,7 +1536,10 @@
         updateTimerDisplay();
         updateLiveBanner();
       } else {
-        if (state.timer.active && state.timer.paused) updatePauseClock();
+        if (state.timer.active && state.timer.paused) {
+          updatePauseClock();
+          updatePauseSound();
+        }
         const ts = state.stats ? state.stats.today_stats : null;
         if (ts && ts.clock_in && !ts.clock_out) {
           updateLiveBanner();
@@ -1501,7 +1557,7 @@
     buildCategoryButtons();
     bindEvents();
     updateWakeLockButton();
-    $("chkFocusNoise").checked = state.focusNoiseEnabled;
+    $("chkFocusNoise").checked = state.timerSoundsEnabled;
     $("chkFocusNoise").disabled = !AudioContext;
     const noiseVolume = $("focusNoiseVolume");
     const savedVolume = localStorage.getItem(FOCUS_NOISE_VOLUME_KEY);
