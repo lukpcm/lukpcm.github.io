@@ -685,7 +685,7 @@
         .map((m) => {
           const c = cfg.CATEGORY_MAP[m.category];
           const catBadge = c
-            ? `<span class="badge" style="background:${S.escHtml(c.color)}20;color:${S.escHtml(c.color)}">${S.escHtml(c.emoji)} ${S.escHtml(c.label)}</span>`
+            ? `<span class="badge category-badge" style="background:${S.escHtml(c.color)}20">${S.escHtml(c.emoji)} ${S.escHtml(c.label)}</span>`
             : "";
           return `<li class="memo-item ${m.done ? "done" : ""}">
             <button type="button" class="memo-toggle" data-memo-toggle="${S.escHtml(m.id)}">
@@ -788,7 +788,7 @@
             <td>${S.escHtml(e.date)}</td>
             <td>${S.escHtml(timing.start)}</td>
             <td>${S.escHtml(timing.end)}</td>
-            <td><span class="badge" style="background:${S.escHtml(c.color)}20;color:${S.escHtml(c.color)}">${S.escHtml(c.emoji)} ${S.escHtml(c.label)}</span></td>
+            <td><span class="badge category-badge" style="background:${S.escHtml(c.color)}20">${S.escHtml(c.emoji)} ${S.escHtml(c.label)}</span></td>
             <td>${timing.recorded}</td>
             <td class="entry-note">${S.escHtml(e.note || "-")}</td>
             <td>${e.pomodoro ? "🍅" : ""}</td>

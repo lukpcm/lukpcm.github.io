@@ -801,6 +801,10 @@ html[data-theme="dark"] .mode-badge.remote {
   color: #fff;
 }
 
+.cat-btn.active:is([data-cat-id="break"], [data-cat-id="meal"], [data-cat-id="other"], [data-cat-id="misc"]) {
+  color: #0f172a;
+}
+
 .timer-ctrls {
   display: grid;
   grid-template-columns: 2fr 2fr 1fr;
@@ -1313,6 +1317,10 @@ tr.today-row {
 .badge-btn {
   border: none;
   cursor: pointer;
+}
+
+.category-badge {
+  color: var(--text);
 }
 
 .empty {
