@@ -108,6 +108,12 @@
     return `${pad2(m)}:${pad2(s)}`;
   }
 
+  function formatFocusRate(active, elapsed) {
+    return elapsed > 0
+      ? `${Math.round(Math.min(1, active / elapsed) * 1000) / 10}%`
+      : "—";
+  }
+
   function formatTimelineTiming(entry) {
     const displayTime = (timestamp) => {
       if (!timestamp) return "—";
@@ -127,10 +133,7 @@
     const isFocus = global.TRACKER_CONFIG.CATEGORY_MAP[entry.category]?.is_focus;
     let recorded = formatClock(activeSec, true);
     if (isFocus) {
-      const percent = elapsedSec > 0
-        ? `${Math.round(Math.min(1, activeSec / elapsedSec) * 1000) / 10}%`
-        : "—";
-      recorded += ` (${percent})`;
+      recorded += ` (${formatFocusRate(activeSec, elapsedSec)})`;
     }
     return {
       start: displayTime(entry.start),
@@ -684,6 +687,7 @@
     normalizeHHMM,
     formatDuration,
     formatClock,
+    formatFocusRate,
     formatTimelineTiming,
     computeStats,
     buildWeeklySchedule,

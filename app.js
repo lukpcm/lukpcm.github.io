@@ -541,23 +541,33 @@
     }
   }
 
-  function updatePauseClock() {
-    const { active, paused, sessionStartMs, pausedAtMs } = state.timer;
-    const visible = active && paused;
-    let elapsed = null;
-    if (visible) {
-      const nowMs = Date.now();
-      if (Number.isFinite(sessionStartMs)) {
-        const recordedMs = Math.round(currentElapsedSec(nowMs) * 1000);
-        elapsed = Math.max(0, nowMs - sessionStartMs - recordedMs) / 1000;
-      } else if (Number.isFinite(pausedAtMs)) {
-        elapsed = Math.max(0, nowMs - pausedAtMs) / 1000;
-      }
-    }
-    const clock = $("timerPauseClock");
+  function updateSessionMetrics() {
+    const { active, paused, category, mode, phase, sessionStartMs, pausedAtMs } = state.timer;
+    const showFocusRate = active && Boolean(cfg.CATEGORY_MAP[category]?.is_focus) &&
+      !(mode === "pomodoro" && phase === "break");
+    const visible = active && (paused || showFocusRate);
     $("timerPauseElapsed").classList.toggle("hidden", !visible);
-    clock.classList.toggle("elapsed-warning", elapsed !== null && elapsed >= REST_ALERT_SECONDS);
-    if (visible) clock.textContent = elapsed === null ? "—" : S.formatClock(elapsed, true);
+    $("timerFocusMetric").classList.toggle("hidden", !showFocusRate);
+
+    const clock = $("timerPauseClock");
+    if (!visible) {
+      clock.classList.remove("elapsed-warning");
+      return;
+    }
+
+    const nowMs = Date.now();
+    const activeMs = Math.round(currentElapsedSec(nowMs) * 1000);
+    const totalMs = Number.isFinite(sessionStartMs) ? nowMs - sessionStartMs : null;
+    let pauseSec = null;
+    if (totalMs !== null) {
+      pauseSec = Math.max(0, totalMs - activeMs) / 1000;
+    } else if (paused && Number.isFinite(pausedAtMs)) {
+      pauseSec = Math.max(0, nowMs - pausedAtMs) / 1000;
+    }
+
+    clock.textContent = pauseSec === null ? "—" : S.formatClock(pauseSec, true);
+    clock.classList.toggle("elapsed-warning", paused && pauseSec !== null && pauseSec >= REST_ALERT_SECONDS);
+    if (showFocusRate) $("timerFocusRate").textContent = S.formatFocusRate(activeMs, totalMs);
   }
 
   function updateLiveBanner() {
@@ -864,7 +874,7 @@
 
     refreshCategoryButtons();
     updateTimerDisplay();
-    updatePauseClock();
+    updateSessionMetrics();
     updateLiveBanner();
     syncTimerSounds();
   }
@@ -1501,6 +1511,7 @@
         return;
       }
 
+      if (state.timer.active) updateSessionMetrics();
       if (state.timer.active && !state.timer.paused) {
         const elapsed = currentElapsedSec();
         if (state.timer.mode === "pomodoro" && elapsed >= state.timer.targetSec) {
@@ -1511,7 +1522,6 @@
         updateLiveBanner();
       } else {
         if (state.timer.active && state.timer.paused) {
-          updatePauseClock();
           updatePauseSound();
         }
         const ts = state.stats ? state.stats.today_stats : null;
