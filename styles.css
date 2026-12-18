@@ -12,8 +12,6 @@
   --accent: #4f46e5;
   --accent-soft: #eef2ff;
   --accent-text: #3730a3;
-  --focus-dot: #7c3aed;
-  --focus-label: #6d28d9;
   --green: #10b981;
   --red: #ef4444;
   --elapsed-alert: #b91c1c;
@@ -49,8 +47,6 @@ html[data-theme="dark"] {
   --accent: #6366f1;
   --accent-soft: rgba(99, 102, 241, 0.18);
   --accent-text: #c7d2fe;
-  --focus-dot: #a78bfa;
-  --focus-label: #ddd6fe;
   --elapsed-alert: #fca5a5;
   --pause-text: #fcd34d;
   --today-row: rgba(99, 102, 241, 0.14);
@@ -629,32 +625,6 @@ html[data-theme="dark"] .sync-pill.error {
   margin-top: 2px;
 }
 
-.focus-indicator {
-  color: var(--focus-label);
-}
-
-.focus-indicator::before {
-  content: "";
-  display: inline-block;
-  width: 0.55em;
-  height: 0.55em;
-  margin-inline-end: 0.55em;
-  border-radius: 50%;
-  background: var(--focus-dot);
-  vertical-align: 0.06em;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .focus-indicator::before {
-    animation: focus-start-pulse 760ms ease-out;
-  }
-}
-
-@keyframes focus-start-pulse {
-  from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--focus-dot) 60%, transparent); }
-  to { box-shadow: 0 0 0 8px transparent; }
-}
-
 .timer-card.is-paused,
 .live-banner.is-paused {
   background: color-mix(in srgb, var(--amber) 9%, var(--card));
@@ -1024,11 +994,6 @@ html[data-theme="dark"] .live-badge.running {
 .live-badge.paused {
   background: var(--amber);
   color: #1c1917;
-}
-
-.live-badge.focus-indicator {
-  background: color-mix(in srgb, var(--focus-dot) 16%, transparent);
-  color: var(--focus-label);
 }
 
 .live-note {
