@@ -23,7 +23,7 @@
       } catch (_e) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=attendance-one-line" />
+  <link rel="stylesheet" href="styles.css?v=pause-visibility" />
 </head>
 <body>
   <!-- Setup / Login Screen -->
@@ -128,7 +128,7 @@
         </div>
 
         <!-- Timer Card -->
-        <div class="card">
+        <div class="card timer-card" id="timerCard">
           <div class="timer-top hidden">
             <div class="seg-tabs" id="timerModeTabs">
               <button type="button" class="seg-btn" data-timer-mode="pomodoro">🍅 뽀모도로</button>
@@ -228,6 +228,7 @@
             <div class="live-progress-wrap hidden" id="liveProgressWrap">
               <div class="live-progress-bar" id="liveProgressBar"></div>
             </div>
+            <button type="button" class="btn pause-resume btn-sm hidden" id="btnDashboardResume">▶ 재개</button>
           </div>
         </div>
 
@@ -416,6 +417,6 @@
   <script src="config.js?v=category-palette"></script>
   <script src="stats.js?v=live-focus-metrics"></script>
   <script src="github_store.js?v=unified-attendance"></script>
-  <script src="app.js?v=live-focus-metrics"></script>
+  <script src="app.js?v=pause-visibility"></script>
 </body>
 </html>

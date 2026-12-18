@@ -12,6 +12,7 @@
   const REST_ALERT_SECONDS = 10 * 60;
   const PAUSE_SOUND_INTERVAL_MS = 10_000;
   const PAUSE_SOUND_GAIN_MULTIPLIER = 2;
+  const PAGE_TITLE = document.title;
   const AudioContext = global.AudioContext || global.webkitAudioContext;
   const DIAL_CX = 110;
   const DIAL_CY = 110;
@@ -470,10 +471,12 @@
 
   function updateTimerDisplay() {
     const t = state.timer;
+    const isPaused = t.active && t.paused;
     const cat = cfg.CATEGORY_MAP[t.category] || cfg.CATEGORIES[0];
     const elapsed = currentElapsedSec();
     const ts = state.stats ? state.stats.today_stats : null;
     const isWorkingIdle = Boolean(ts && ts.clock_in && !ts.clock_out);
+    $("timerCard").classList.toggle("is-paused", isPaused);
 
     const isBreak = t.mode === "pomodoro" && t.phase === "break";
     const dialColor = isBreak ? "#10b981" : cat.color;
@@ -502,11 +505,11 @@
     nextPhase.classList.toggle("hidden", !showAutoRest);
 
     if (t.active) {
-      if (t.paused) {
+      if (isPaused) {
         startBtn.textContent = "▶ 재개";
-        startBtn.className = "btn primary";
-        phaseLbl.textContent = `일시정지 · ${cat.emoji} ${cat.label}`;
-        phaseLbl.style.color = "#b45309";
+        startBtn.className = "btn pause-resume";
+        phaseLbl.textContent = `⏸ 일시정지 중 · ${cat.emoji} ${cat.label}`;
+        phaseLbl.style.color = "";
       } else {
         startBtn.textContent = "⏸ 일시정지";
         startBtn.className = "btn soft";
@@ -573,6 +576,7 @@
   function updateLiveBanner() {
     if (!state.stats) return;
     const t = state.timer;
+    const isPaused = t.active && t.paused;
     const ts = state.stats.today_stats;
     const banner = $("liveBanner");
     const emojiEl = $("liveEmoji");
@@ -586,6 +590,8 @@
     const isAutoRest = !t.active && ts.clock_in && !ts.clock_out;
     const idleElapsed = isAutoRest && ts.idle_since_ts ? Date.now() / 1000 - ts.idle_since_ts : 0;
     const warn = idleElapsed >= REST_ALERT_SECONDS;
+    banner.classList.toggle("is-paused", isPaused);
+    $("btnDashboardResume").classList.toggle("hidden", !isPaused);
     clockEl.classList.toggle("elapsed-warning", warn);
     trackerRestClock.classList.toggle("elapsed-warning", warn);
 
@@ -627,20 +633,22 @@
     const cat = cfg.CATEGORY_MAP[t.category] || cfg.CATEGORIES[0];
     const isBreak = t.mode === "pomodoro" && t.phase === "break";
     const accent = isBreak ? "#10b981" : cat.color;
-    banner.style.borderLeftColor = accent;
-    emojiEl.textContent = isBreak ? "☕" : cat.emoji;
-    emojiEl.style.background = `${accent}18`;
-
-    if (t.paused) {
+    if (isPaused) {
+      banner.style.borderLeftColor = "var(--amber)";
+      emojiEl.textContent = "⏸️";
+      emojiEl.style.background = "var(--pause-tint)";
       badgeEl.className = "live-badge paused";
-      badgeEl.textContent = "일시정지";
+      badgeEl.textContent = "일시정지 중";
     } else {
+      banner.style.borderLeftColor = accent;
+      emojiEl.textContent = isBreak ? "☕" : cat.emoji;
+      emojiEl.style.background = `${accent}18`;
       badgeEl.className = "live-badge running";
       badgeEl.textContent = t.mode === "pomodoro" ? (isBreak ? "🍅 휴식 중" : "🍅 뽀모도로 진행 중") : "⏱️ 스톱워치 진행 중";
     }
 
     catLbl.textContent = isBreak ? "휴식 페이즈" : `${cat.emoji} ${cat.label}`;
-    noteEl.textContent = t.note || (isBreak ? "잠깐 눈과 어깨를 풀어주세요" : `${cat.label} 기록 중`);
+    noteEl.textContent = t.note || (isPaused ? "" : isBreak ? "잠깐 눈과 어깨를 풀어주세요" : `${cat.label} 기록 중`);
 
     const elapsed = currentElapsedSec();
     if (t.mode === "pomodoro" && t.targetSec > 0) {
@@ -730,6 +738,8 @@
 
   function renderAll() {
     if (!state.weekData) return;
+    const showPausedTitle = state.timer.active && state.timer.paused && !$("appShell").classList.contains("hidden");
+    document.title = showPausedTitle ? `⏸ 일시정지 중 · ${PAGE_TITLE}` : PAGE_TITLE;
     const nowDt = new Date();
     const todayStr = S.formatLocalDate(nowDt);
     const live = liveStatePayload();
@@ -1156,6 +1166,7 @@
   }
 
   function showSetupScreen() {
+    document.title = PAGE_TITLE;
     $("appShell").classList.add("hidden");
     $("setupScreen").classList.remove("hidden");
     $("cfgOwner").value = cfg.DEFAULT_OWNER || "";
@@ -1368,6 +1379,9 @@
     });
 
     $("btnStartPause").addEventListener("click", startOrPause);
+    $("btnDashboardResume").addEventListener("click", () => {
+      if (state.timer.active && state.timer.paused) startOrPause();
+    });
     $("btnStopSave").addEventListener("click", () => finishTimer(stopAndSave));
     $("btnCancelTimer").addEventListener("click", cancelTimer);
 
