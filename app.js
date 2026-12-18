@@ -479,6 +479,7 @@
     $("timerCard").classList.toggle("is-paused", isPaused);
 
     const isBreak = t.mode === "pomodoro" && t.phase === "break";
+    const isFocusing = t.active && !isPaused && cat.is_focus && !isBreak;
     const dialColor = isBreak ? "#10b981" : cat.color;
     const dialWrap = $("pomoDialWrap");
     if (dialWrap) {
@@ -499,6 +500,7 @@
 
     const startBtn = $("btnStartPause");
     const phaseLbl = $("timerPhaseLabel");
+    phaseLbl.classList.toggle("focus-indicator", isFocusing);
     const nextPhase = $("timerNextPhase");
     const showAutoRest = !t.active && !state.statusOverride && !isBreak && isWorkingIdle;
     $("timerAutoRestClock").classList.toggle("hidden", !showAutoRest);
@@ -513,7 +515,10 @@
       } else {
         startBtn.textContent = "⏸ 일시정지";
         startBtn.className = "btn soft";
-        if (t.mode === "pomodoro" && t.phase === "break") {
+        if (isFocusing) {
+          phaseLbl.textContent = `${cat.emoji} ${cat.label} 중`;
+          phaseLbl.style.color = "";
+        } else if (isBreak) {
           phaseLbl.textContent = "휴식 중 · ☕ 휴식";
           phaseLbl.style.color = "#10b981";
         } else if (t.mode === "pomodoro") {
@@ -632,6 +637,7 @@
 
     const cat = cfg.CATEGORY_MAP[t.category] || cfg.CATEGORIES[0];
     const isBreak = t.mode === "pomodoro" && t.phase === "break";
+    const isFocusing = !isPaused && cat.is_focus && !isBreak;
     const accent = isBreak ? "#10b981" : cat.color;
     if (isPaused) {
       banner.style.borderLeftColor = "var(--amber)";
@@ -643,12 +649,15 @@
       banner.style.borderLeftColor = accent;
       emojiEl.textContent = isBreak ? "☕" : cat.emoji;
       emojiEl.style.background = `${accent}18`;
-      badgeEl.className = "live-badge running";
-      badgeEl.textContent = t.mode === "pomodoro" ? (isBreak ? "🍅 휴식 중" : "🍅 뽀모도로 진행 중") : "⏱️ 스톱워치 진행 중";
+      badgeEl.className = isFocusing ? "live-badge focus-indicator" : "live-badge running";
+      badgeEl.textContent = isFocusing
+        ? `${cat.emoji} ${cat.label} 중`
+        : t.mode === "pomodoro" ? (isBreak ? "🍅 휴식 중" : "🍅 뽀모도로 진행 중") : "⏱️ 스톱워치 진행 중";
     }
 
-    catLbl.textContent = isBreak ? "휴식 페이즈" : `${cat.emoji} ${cat.label}`;
-    noteEl.textContent = t.note || (isPaused ? "" : isBreak ? "잠깐 눈과 어깨를 풀어주세요" : `${cat.label} 기록 중`);
+    catLbl.textContent = isFocusing ? "" : isBreak ? "휴식 페이즈" : `${cat.emoji} ${cat.label}`;
+    const defaultNote = isBreak ? "잠깐 눈과 어깨를 풀어주세요" : `${cat.label} 기록 중`;
+    noteEl.textContent = t.note || (isPaused || isFocusing ? "" : defaultNote);
 
     const elapsed = currentElapsedSec();
     if (t.mode === "pomodoro" && t.targetSec > 0) {
