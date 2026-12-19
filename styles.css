@@ -1323,6 +1323,43 @@ html[data-theme="dark"] .live-badge.running {
   z-index: 2;
 }
 
+.schedule-attendance {
+  --marker-size: 1rem;
+  position: absolute;
+  top: 0;
+  left: clamp(0px, calc(var(--marker-at) - var(--marker-size)), calc(100% - var(--marker-size)));
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: var(--marker-size);
+  height: var(--lane-height);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.schedule-attendance.departure {
+  left: min(var(--marker-at), calc(100% - var(--marker-size)));
+}
+
+.schedule-attendance span {
+  min-width: 0.8rem;
+  padding: 1px 2px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--card);
+  font-size: 0.53rem;
+  line-height: 1;
+  text-align: center;
+}
+
+.schedule-attendance:hover span,
+.schedule-attendance:focus-visible span {
+  border-color: var(--text);
+}
+
 .table-scroll {
   overflow-x: auto;
   max-height: 360px;

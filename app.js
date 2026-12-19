@@ -694,6 +694,29 @@
     plot.innerHTML = S.renderSvgDailyBars(state.stats.daily, cfg.CATEGORIES, { width, height });
   }
 
+  function renderAttendanceMarkers(row) {
+    const events = [
+      { time: row.clockInMs, label: "출근", arrow: "▶", kind: "arrival" },
+      { time: row.clockOutMs, label: "퇴근", arrow: "◀", kind: "departure" },
+    ].filter(({ time }) => time !== null).map((event) => {
+      const date = new Date(event.time);
+      const dayLabel = S.formatLocalDate(date) === row.date ? "" : "다음 날 ";
+      const detail = `${event.label} ${dayLabel}${S.formatLocalHHMM(date)}`;
+      const position = (event.time - row.startMs) / (row.endMs - row.startMs) * 100;
+      return { ...event, detail, position: Math.max(0, Math.min(100, position)) };
+    });
+    const day = row.date.slice(5);
+    const title = `${day} · ${events.map(({ detail }) => detail).join(" · ")}`;
+    if (events.length === 2 && events[0].position === events[1].position &&
+        (events[0].position === 0 || events[0].position === 100)) {
+      events[0] = { ...events[0], detail: events.map(({ detail }) => detail).join(" · "), arrow: "▶◀" };
+      events.pop();
+    }
+    return events.map(({ position, kind, detail, arrow }) =>
+      `<button type="button" class="schedule-attendance ${kind}" style="--marker-at:${position.toFixed(4)}%" aria-label="${S.escHtml(`${day} · ${detail}`)}" title="${S.escHtml(title)}"><span aria-hidden="true">${arrow}</span></button>`
+    ).join("");
+  }
+
   function renderActivityChart(now = new Date(), live = liveStatePayload()) {
     const isSchedule = state.activityView === "schedule";
     $("barsBox").classList.toggle("hidden", isSchedule);
@@ -732,7 +755,7 @@
         return `<button type="button" class="schedule-segment${item.autoRest ? " auto-rest" : ""}" style="--start:${left.toFixed(4)}%;--length:${width.toFixed(4)}%;--lane:${item.lane};--category:${S.escHtml(item.category.color)}" aria-label="${S.escHtml(details)}" title="${S.escHtml(details)}"></button>`;
       }).join("");
       return `<div class="schedule-day"><strong>${S.escHtml(row.weekday)}</strong> ${S.escHtml(row.date.slice(5))}</div>
-        <div class="schedule-track" style="--lanes:${row.lanes}">${segments}</div>`;
+        <div class="schedule-track" style="--lanes:${row.lanes}">${segments}${renderAttendanceMarkers(row)}</div>`;
     }).join("");
   }
 
@@ -1441,8 +1464,8 @@
     });
 
     $("scheduleDays").addEventListener("click", (e) => {
-      const segment = e.target.closest(".schedule-segment");
-      if (segment) $("scheduleInfo").textContent = segment.title;
+      const item = e.target.closest(".schedule-segment, .schedule-attendance");
+      if (item) $("scheduleInfo").textContent = item.title;
     });
 
     $("entryCategory").replaceChildren(...cfg.CATEGORIES.map((cat) => new Option(`${cat.emoji} ${cat.label}`, cat.id)));

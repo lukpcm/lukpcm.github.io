@@ -216,17 +216,19 @@
     return Math.max(0, Math.round(totalSec));
   }
 
-  function dayWorkWindow(dStr, clockIn, clockOut, todayStr, nowMs, dayEntries) {
-    if (parseHHMMToMinutes(clockIn) === null) return null;
-    const workStartMs = parseLocalIsoMs(`${dStr}T${clockIn}:00`);
-    if (workStartMs === null) return null;
-
-    if (parseHHMMToMinutes(clockOut) !== null) {
-      let workEndMs = parseLocalIsoMs(`${dStr}T${clockOut}:00`);
-      if (workEndMs === null) return null;
-      if (workEndMs < workStartMs) workEndMs += 24 * 3600 * 1000;
-      return [workStartMs, workEndMs];
+  function attendanceTimes(date, clockIn, clockOut) {
+    const clockInMs = parseHHMMToMinutes(clockIn) === null ? null : parseLocalIsoMs(`${date}T${clockIn}:00`);
+    let clockOutMs = parseHHMMToMinutes(clockOut) === null ? null : parseLocalIsoMs(`${date}T${clockOut}:00`);
+    if (clockInMs !== null && clockOutMs !== null && clockOutMs < clockInMs) {
+      clockOutMs += 24 * 3600 * 1000;
     }
+    return { clockInMs, clockOutMs };
+  }
+
+  function dayWorkWindow(dStr, clockIn, clockOut, todayStr, nowMs, dayEntries) {
+    const { clockInMs: workStartMs, clockOutMs: workEndMs } = attendanceTimes(dStr, clockIn, clockOut);
+    if (workStartMs === null) return null;
+    if (workEndMs !== null) return [workStartMs, workEndMs];
 
     if (dStr === todayStr) {
       return [workStartMs, Math.max(workStartMs, nowMs)];
@@ -451,11 +453,10 @@
       if (liveStart > 0) occupied.push([liveStart, nowMs]);
     }
     const occupiedRanges = mergeIntervals(occupied);
-    const attendanceRanges = weeks.flatMap((week) =>
-      Object.entries(week.attendance || {}).map(([date, day]) =>
-        dayWorkWindow(date, day.clock_in, day.clock_out, today, nowMs, entriesByDate.get(date) || [])
-      ).filter(Boolean)
-    );
+    const attendanceByDate = new Map(weeks.flatMap((week) => Object.entries(week.attendance || {})));
+    const attendanceRanges = [...attendanceByDate].map(([date, day]) =>
+      dayWorkWindow(date, day.clock_in, day.clock_out, today, nowMs, entriesByDate.get(date) || [])
+    ).filter(Boolean);
     for (const [start, end] of mergeIntervals(attendanceRanges)) {
       let cursor = start;
       for (const [from, to] of occupiedRanges) {
@@ -478,6 +479,8 @@
       end.setHours(24, 0, 0, 0);
       const startMs = start.getTime();
       const endMs = end.getTime();
+      const attendance = attendanceByDate.get(date);
+      const { clockInMs, clockOutMs } = attendanceTimes(date, attendance?.clock_in, attendance?.clock_out);
       const laneEnds = [];
       const items = [];
       for (const activity of activities) {
@@ -489,7 +492,10 @@
         laneEnds[lane] = to;
         items.push({ ...activity, from, to, lane });
       }
-      return { date, weekday: WEEKDAY_KO[index], startMs, endMs, items, lanes: Math.max(1, laneEnds.length) };
+      return {
+        date, weekday: WEEKDAY_KO[index], startMs, endMs, clockInMs, clockOutMs, items,
+        lanes: Math.max(1, laneEnds.length),
+      };
     });
   }
 
